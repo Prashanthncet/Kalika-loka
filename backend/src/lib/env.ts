@@ -1,0 +1,31 @@
+import { z } from "zod";
+
+const schema = z.object({
+  MONGODB_URI: z.string().min(1),
+  AUTH_SECRET: z.string().min(32, "AUTH_SECRET must be at least 32 characters"),
+  NODE_ENV: z.string().default("development"),
+  // Tutor LLM. "openai" = any OpenAI-compatible hosted API (Groq, OpenRouter, Together, Mistral, ...); "ollama" = local.
+  LLM_PROVIDER: z.enum(["openai", "ollama"]).default("openai"),
+  LLM_BASE_URL: z.string().default("https://api.groq.com/openai/v1"),
+  LLM_API_KEY: z.string().optional(),
+  LLM_MODEL: z.string().default("llama-3.3-70b-versatile"),
+  OLLAMA_URL: z.string().default("http://127.0.0.1:11434"),
+  OLLAMA_MODEL: z.string().default("qwen3:4b-instruct"),
+  // Hybrid Qwen3 tags (qwen3:4b, qwen3:8b) think before answering; set true to send think:false (Ollama API docs). Not needed for *-instruct tags.
+  OLLAMA_DISABLE_THINKING: z.enum(["true", "false"]).default("false"),
+  OLLAMA_NUM_CTX: z.coerce.number().int().min(1024).default(4096),
+  /** Empty = grammar grounding off (the LLM still corrects). Set to a self-hosted LanguageTool server to enable. */
+  LANGUAGETOOL_URL: z.string().default(""),
+  AI_SERVICE_URL: z.string().default("http://127.0.0.1:8000"),
+  AI_SERVICE_TOKEN: z.string().optional(),
+  /** llm (hosted model, no local install) or indictrans2 (self-hosted Python service, better Kannada) */
+  TRANSLATION_PROVIDER: z.enum(["indictrans2", "llm"]).default("llm"),
+});
+
+let cached: z.infer<typeof schema> | undefined;
+
+/** Validated server-side env. Throws a clear error when misconfigured. */
+export function env() {
+  cached ??= schema.parse(process.env);
+  return cached;
+}

@@ -1,0 +1,43 @@
+import { NextResponse, type NextRequest } from "next/server";
+
+const BACKEND = process.env.BACKEND_URL ?? "http://127.0.0.1:3501";
+
+/**
+ * Students have no login page. The first visit asks the backend for an anonymous learner session and
+ * stores its httpOnly cookie, so the very same request already renders with a session.
+ * Admin pages are gated by the separate admin cookie (the backend re-verifies the role on every call).
+ */
+export async function proxy(req: NextRequest) {
+  const { pathname } = req.nextUrl;
+  if (/\.[a-z0-9]+$/i.test(pathname)) return NextResponse.next(); // static files never create learners
+
+  if (pathname.startsWith("/admin")) {
+    if (pathname === "/admin/login") return NextResponse.next();
+    if (!req.cookies.get("et_admin")) return NextResponse.redirect(new URL("/admin/login", req.url));
+    return NextResponse.next();
+  }
+
+  if (req.cookies.get("et_session")) return NextResponse.next();
+  // Link prefetches must not create learners.
+  if (req.headers.get("next-router-prefetch") || req.headers.get("purpose") === "prefetch") return NextResponse.next();
+
+  try {
+    const res = await fetch(`${BACKEND}/api/v1/session/guest`, {
+      method: "POST",
+      headers: { "x-forwarded-for": req.headers.get("x-forwarded-for") ?? "127.0.0.1" },
+      cache: "no-store",
+      signal: AbortSignal.timeout(20000),
+    });
+    const set = res.headers.getSetCookie();
+    if (!res.ok || set.length === 0) return NextResponse.next(); // pages show a clear "backend unavailable" state
+    const headers = new Headers(req.headers);
+    headers.set("cookie", [req.headers.get("cookie"), ...set.map((c) => c.split(";")[0])].filter(Boolean).join("; "));
+    const out = NextResponse.next({ request: { headers } });
+    for (const c of set) out.headers.append("set-cookie", c);
+    return out;
+  } catch {
+    return NextResponse.next();
+  }
+}
+
+export const config = { matcher: ["/((?!api/|_next/).*)"] };

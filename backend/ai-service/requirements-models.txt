@@ -1,0 +1,14 @@
+# Heavy model dependencies (install only what you use; see docs/SETUP.md)
+-r requirements.txt
+torch
+transformers
+sentencepiece
+# Speech to text (includes the Silero VAD used by vad_filter, and PyAV audio decoding)
+faster-whisper>=1.0
+# English text to speech (needs espeak-ng installed on the system; Windows: https://github.com/espeak-ng/espeak-ng/releases)
+kokoro>=0.9.4
+soundfile
+# Optional fallback TTS
+piper-tts
+# IndicTrans2 pre/post-processing
+git+https://github.com/VarunGumma/IndicTransToolkit.git

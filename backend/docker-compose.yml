@@ -1,0 +1,19 @@
+# Optional local services. MongoDB is only needed if you do not already run it locally.
+#   docker compose up -d mongo languagetool        (core)
+#   docker compose --profile llm up -d ollama      (tutor LLM; then: docker exec -it <ollama> ollama pull qwen3:4b-instruct)
+services:
+  mongo:
+    image: mongo:7
+    ports: ["27017:27017"]
+    volumes: ["mongo-data:/data/db"]
+  languagetool:
+    image: erikvl87/languagetool
+    ports: ["8081:8010"]
+  ollama:
+    image: ollama/ollama
+    profiles: ["llm"]
+    ports: ["11434:11434"]
+    volumes: ["ollama-data:/root/.ollama"]
+volumes:
+  mongo-data:
+  ollama-data:

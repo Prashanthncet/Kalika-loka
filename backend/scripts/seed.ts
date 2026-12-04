@@ -1,0 +1,47 @@
+import "dotenv/config";
+import bcrypt from "bcryptjs";
+import mongoose from "mongoose";
+import { Lesson, PronTarget, Question, Scenario, Word } from "../src/lib/models/content";
+import { User } from "../src/lib/models/user";
+import { communicationLessons, communicationScenarios } from "../seed-data/communication";
+import { lessons as baseLessons, pronTargets, scenarios as baseScenarios, words } from "../seed-data/lessons";
+
+const lessons = [...baseLessons, ...communicationLessons];
+const scenarios = [...baseScenarios, ...communicationScenarios];
+
+/** Idempotent: upserts admin + starter content by slug/word. Lessons already edited by admins keep their questions. */
+export async function seedAll() {
+  for (const l of lessons) {
+    const { questions, ...fields } = l;
+    const doc = await Lesson.findOneAndUpdate({ slug: l.slug }, { $setOnInsert: fields }, { upsert: true, returnDocument: "after" });
+    if ((await Question.countDocuments({ lessonId: doc._id })) === 0) await Question.insertMany(questions.map((q) => ({ ...q, lessonId: doc._id })));
+  }
+  for (const s of scenarios) await Scenario.updateOne({ slug: s.slug }, { $setOnInsert: s }, { upsert: true });
+  for (const w of words) await Word.updateOne({ word: w.word }, { $setOnInsert: w }, { upsert: true });
+  for (const p of pronTargets) await PronTarget.updateOne({ text: p.text }, { $setOnInsert: p }, { upsert: true });
+}
+
+async function main() {
+  const { MONGODB_URI, ADMIN_EMAIL, ADMIN_PASSWORD } = process.env;
+  if (!MONGODB_URI) throw new Error("Set MONGODB_URI");
+  await mongoose.connect(MONGODB_URI);
+  await seedAll();
+  if (ADMIN_EMAIL && ADMIN_PASSWORD) {
+    if (ADMIN_PASSWORD.length < 12) throw new Error("ADMIN_PASSWORD must be at least 12 characters");
+    await User.updateOne(
+      { email: ADMIN_EMAIL.toLowerCase() },
+      { $set: { passwordHash: await bcrypt.hash(ADMIN_PASSWORD, 12), role: "admin", onboardingComplete: true }, $setOnInsert: { name: "Admin" } },
+      { upsert: true },
+    );
+    console.log(`Admin ready: ${ADMIN_EMAIL}`);
+  } else console.log("ADMIN_EMAIL/ADMIN_PASSWORD not set: skipped admin creation");
+  console.log(`Seeded ${lessons.length} lessons, ${scenarios.length} scenarios, ${words.length} words, ${pronTargets.length} pronunciation targets`);
+  await mongoose.disconnect();
+}
+
+if (process.argv[1]?.includes("seed")) {
+  main().catch((e) => {
+    console.error(e.message);
+    process.exit(1);
+  });
+}
