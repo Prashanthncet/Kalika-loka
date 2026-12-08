@@ -576,28 +576,64 @@ function Classroom() {
 /* ---------------- numbers ---------------- */
 function Numbers() {
   return (
-    <section className={s.section}>
-      <div className={s.wrap}>
-        <In>
+    <section className={s.section} style={{ paddingTop: 0 }}>
+      <div className={cx(s.wrap, s.made)}>
+        <In className={s.madeHead}>
           <div className={s.eyebrow}>Made for Karnataka</div>
           <h2 className={s.h2}>
             English that sounds <span className={s.accent}>like your life.</span>
           </h2>
+          <p className={s.lead}>Bank counters, hostel wardens, auto fares and placement panels: practise the moments you actually face, with Kannada beside you when you need it.</p>
+          <div className={s.madeKn} aria-hidden>
+            ಕನ್ನಡ
+          </div>
         </In>
-        <div className={s.numbers}>
-          {[
-            [30, "role-play scenarios"],
-            [14, "set in India: banks, hostels, autos"],
-            [48, "minimal pairs for tricky sounds"],
-            [16, "places to practise"],
-          ].map(([n, t], i) => (
-            <In key={t} delay={i * 0.1} className={s.number}>
-              <div className={s.numBig}>
-                <Counter to={n as number} />
+        <div className={s.statGrid}>
+          <Tilt className={cx(s.statCard, s.cardDark)}>
+            <div className={s.statBig}>
+              <Counter to={30} />
+            </div>
+            <div className={s.statLabel}>role-play scenarios</div>
+            <div className={s.statChips} aria-hidden>
+              <div className={s.statChipTrack}>
+                {[...Array(2)].flatMap((_, k) => ["Placement interview", "Bank counter", "Auto fare", "Hostel warden", "Team stand-up", "Doctor visit"].map((c) => <span key={c + k}>{c}</span>))}
               </div>
-              <span>{t}</span>
-            </In>
-          ))}
+            </div>
+          </Tilt>
+          <Tilt className={cx(s.statCard, s.cardTerra)} delay={0.08}>
+            <div className={s.statBig}>
+              <Counter to={14} />
+            </div>
+            <div className={s.statLabel}>set right here in India</div>
+            <div className={s.statPin} aria-hidden>
+              <span />
+              <span />
+              <span />
+            </div>
+          </Tilt>
+          <Tilt className={s.statCard} delay={0.12}>
+            <div className={s.statBig}>
+              <Counter to={48} />
+            </div>
+            <div className={s.statLabel}>pairs of tricky sounds</div>
+            <div className={s.statPair} aria-hidden>
+              <span className={s.flip}>
+                <span>ship</span>
+                <span>sheep</span>
+              </span>
+            </div>
+          </Tilt>
+          <Tilt className={cx(s.statCard, s.cardSand)} delay={0.2}>
+            <div className={s.statBig}>
+              <Counter to={16} />
+            </div>
+            <div className={s.statLabel}>places to practise</div>
+            <div className={s.statDots} aria-hidden>
+              {Array.from({ length: 16 }, (_, i) => (
+                <i key={i} style={{ animationDelay: `${i * 0.18}s` }} />
+              ))}
+            </div>
+          </Tilt>
         </div>
       </div>
     </section>

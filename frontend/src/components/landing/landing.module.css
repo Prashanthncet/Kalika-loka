@@ -329,3 +329,27 @@
 .goalKn { font-family: var(--kn); color: var(--terra2); font-size: clamp(16px, 1.8vw, 22px); min-height: 1.6em; }
 .goalWave { display: flex; align-items: center; justify-content: center; gap: 4px; height: 90px; margin-top: 34px; }
 .goalWave span { width: 4px; border-radius: 4px; background: linear-gradient(var(--terra2), var(--terra)); animation: eqBig 1.2s ease-in-out infinite; }
+
+/* ---------- made for karnataka ---------- */
+.made { display: grid; grid-template-columns: 0.85fr 1.15fr; gap: clamp(30px, 5vw, 70px); align-items: center; }
+@media (max-width: 960px) { .made { grid-template-columns: 1fr; } }
+.madeHead { position: relative; }
+.madeKn { font-family: var(--kn); font-weight: 800; font-size: clamp(90px, 12vw, 170px); line-height: 1.3; color: transparent; -webkit-text-stroke: 1.5px rgba(180, 95, 43, 0.35); margin-top: 10px; animation: drift 10s ease-in-out infinite alternate; }
+.statGrid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+@media (max-width: 520px) { .statGrid { grid-template-columns: 1fr; } }
+.statCard { position: relative; border-radius: 26px; padding: 26px; min-height: 230px; background: var(--paper); border: 1px solid var(--line); overflow: hidden; display: flex; flex-direction: column; }
+.statBig { font-size: clamp(60px, 6.5vw, 92px); font-weight: 800; letter-spacing: -0.06em; line-height: 0.95; font-variant-numeric: tabular-nums; }
+.statLabel { font-size: 15px; font-weight: 600; margin-top: 6px; opacity: 0.75; }
+.statChips { margin-top: auto; padding-top: 20px; overflow: hidden; mask-image: linear-gradient(90deg, transparent, #000 15%, #000 85%, transparent); }
+.statChipTrack { display: flex; gap: 8px; width: max-content; animation: scroll 16s linear infinite; }
+.statChipTrack span { padding: 7px 12px; border-radius: 999px; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.14); font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+.statPin { position: absolute; right: 26px; bottom: 26px; width: 70px; height: 70px; display: grid; place-items: center; }
+.statPin span { position: absolute; width: 14px; height: 14px; border-radius: 50%; background: #fff8f0; }
+.statPin span:nth-child(2), .statPin span:nth-child(3) { background: none; border: 2px solid #fff8f0; width: 14px; height: 14px; animation: ripple 2.4s var(--ease) infinite; }
+.statPin span:nth-child(3) { animation-delay: 1.2s; }
+@keyframes ripple { from { transform: scale(1); opacity: 0.9; } to { transform: scale(5); opacity: 0; } }
+.statPair { margin-top: auto; padding-top: 16px; }
+.statPair .flip { font-size: 34px; color: var(--terra); }
+.statDots { margin-top: auto; padding-top: 18px; display: grid; grid-template-columns: repeat(8, 1fr); gap: 7px; max-width: 220px; }
+.statDots i { aspect-ratio: 1; border-radius: 50%; background: rgba(27, 21, 17, 0.12); animation: dotOn 4s infinite; }
+@keyframes dotOn { 0%, 10% { background: rgba(27, 21, 17, 0.12); } 30%, 80% { background: var(--terra); } 100% { background: rgba(27, 21, 17, 0.12); } }
