@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="580" height="300" viewBox="0 0 580 300" role="img" aria-label="Your own study shelf"><title>Your own study shelf</title><style>
+.sans{font-family:-apple-system,"Segoe UI",Helvetica,Arial,sans-serif}
+.serif{font-family:Georgia,"Times New Roman",serif;font-style:italic}
+.mono{font-family:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",Menlo,monospace}
+.kn{font-family:"Noto Sans Kannada","Tunga","Nirmala UI",sans-serif}
+.rise{animation:rise .9s cubic-bezier(.22,1,.36,1) both}
+.d1{animation-delay:.1s}.d2{animation-delay:.3s}.d3{animation-delay:.5s}.d4{animation-delay:.7s}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.draw{stroke-dasharray:1600;animation:draw 2.2s cubic-bezier(.22,1,.36,1) .5s both}
+@keyframes draw{from{stroke-dashoffset:1600}to{stroke-dashoffset:0}}
+.bar{transform-box:fill-box;transform-origin:center;animation:eq 1.2s ease-in-out infinite}
+@keyframes eq{0%,100%{transform:scaleY(.3)}50%{transform:scaleY(1)}}
+.caret{animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.fb{transform-box:fill-box;transform-origin:center}
+.lb{transform-box:fill-box;transform-origin:left center}
+.ln{animation:ln 6s cubic-bezier(.4,0,.2,1) infinite}.cite{animation:cite 6s infinite}.hl{animation:hl 6s infinite}@keyframes ln{0%,10%{transform:scaleX(0)}35%,92%{transform:scaleX(1)}100%{transform:scaleX(0)}}@keyframes cite{0%,52%{opacity:0;transform:translateY(6px)}58%,92%{opacity:1;transform:none}100%{opacity:0}}@keyframes hl{0%,55%{opacity:0}62%,92%{opacity:.55}100%{opacity:0}}@media (prefers-reduced-motion: reduce){*{animation:none!important}.rmh{opacity:0!important}}</style>
+<defs><radialGradient id="g" cx="100%" cy="0%" r="75%"><stop offset="0" stop-color="#e29358" stop-opacity="0.22"/><stop offset="1" stop-color="#e29358" stop-opacity="0"/></radialGradient>
+<clipPath id="c"><rect x="1" y="1" width="578" height="298" rx="22"/></clipPath></defs>
+<g clip-path="url(#c)"><rect width="580" height="300" fill="#24160f"/><rect width="580" height="300" fill="url(#g)"/>
+<g class="rise d1"><text x="32" y="42" class="mono" font-size="11.5" letter-spacing="3" font-weight="700" fill="#e29358">LEARN · LIBRARY</text></g>
+<g class="rise d2"><text x="31" y="82" class="sans" font-size="31" font-weight="800" letter-spacing="-1" fill="#f4eee4">Your own study <tspan class="serif" font-weight="400" font-size="33" letter-spacing="-.3" fill="#e29358">shelf</tspan></text></g>
+<g class="rise d3 sans" font-size="15" fill="#d9cbbb"><text x="32" y="112">Upload a PDF, TXT or MD file, or paste an article.</text><text x="32" y="133">Ask questions with cited sources, turn passages</text><text x="32" y="154">into study chapters and quizzes, keep a notebook.</text></g>
+<g class="rise d4"><g transform="rotate(-6 80 225)"><rect x="40" y="178" width="80" height="96" rx="6" fill="#3a271c"/></g><rect x="52" y="174" width="80" height="96" rx="6" fill="#f4eee4"/><rect x="62" y="188" width="60" height="5" rx="2.5" fill="#1b1511" opacity=".25"/><rect x="62" y="200" width="50" height="5" rx="2.5" fill="#1b1511" opacity=".25"/><rect x="62" y="212" width="40" height="5" rx="2.5" fill="#1b1511" opacity=".25"/><rect x="62" y="224" width="60" height="5" rx="2.5" fill="#1b1511" opacity=".25"/><rect x="62" y="236" width="50" height="5" rx="2.5" fill="#1b1511" opacity=".25"/><rect x="62" y="248" width="40" height="5" rx="2.5" fill="#1b1511" opacity=".25"/><rect class="hl" x="60" y="209" width="54" height="11" rx="3" fill="#e29358" opacity=".55"/><text x="158" y="192" class="sans" font-size="14" fill="#d9cbbb">You: What does the article say about GD rounds?</text><rect class="ln lb" style="animation-delay:0.00s" x="158" y="208" width="360" height="8" rx="4" fill="#f4eee4" opacity=".85"/><rect class="ln lb" style="animation-delay:0.35s" x="158" y="224" width="330" height="8" rx="4" fill="#f4eee4" opacity=".85"/><rect class="ln lb" style="animation-delay:0.70s" x="158" y="240" width="220" height="8" rx="4" fill="#f4eee4" opacity=".85"/><g class="cite"><rect x="386" y="242" width="80" height="24" rx="12" fill="#b45f2b"/><text x="426" y="258.5" text-anchor="middle" class="mono" font-size="12" font-weight="700" fill="#f4eee4">source 2</text></g></g></g>
+<rect x="1" y="1" width="578" height="298" rx="22" fill="none" stroke="#3a2a20" stroke-width="1.5"/></svg>

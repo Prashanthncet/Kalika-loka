@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="160" viewBox="0 0 1200 160" role="img" aria-label="06 · CREDITS — Standing on their shoulders"><title>06 · CREDITS — Standing on their shoulders</title><style>
+.sans{font-family:-apple-system,"Segoe UI",Helvetica,Arial,sans-serif}
+.serif{font-family:Georgia,"Times New Roman",serif;font-style:italic}
+.mono{font-family:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",Menlo,monospace}
+.kn{font-family:"Noto Sans Kannada","Tunga","Nirmala UI",sans-serif}
+.rise{animation:rise .9s cubic-bezier(.22,1,.36,1) both}
+.d1{animation-delay:.1s}.d2{animation-delay:.3s}.d3{animation-delay:.5s}.d4{animation-delay:.7s}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.draw{stroke-dasharray:1600;animation:draw 2.2s cubic-bezier(.22,1,.36,1) .5s both}
+@keyframes draw{from{stroke-dashoffset:1600}to{stroke-dashoffset:0}}
+.bar{transform-box:fill-box;transform-origin:center;animation:eq 1.2s ease-in-out infinite}
+@keyframes eq{0%,100%{transform:scaleY(.3)}50%{transform:scaleY(1)}}
+.caret{animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.fb{transform-box:fill-box;transform-origin:center}
+.lb{transform-box:fill-box;transform-origin:left center}
+.bk{animation:bk 3.6s ease-in-out infinite}@keyframes bk{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}@media (prefers-reduced-motion: reduce){*{animation:none!important}.rmh{opacity:0!important}}</style>
+<defs><radialGradient id="g" cx="88%" cy="20%" r="60%"><stop offset="0" stop-color="#e29358" stop-opacity=".30"/><stop offset="1" stop-color="#e29358" stop-opacity="0"/></radialGradient>
+<clipPath id="c"><rect width="1200" height="160" rx="24"/></clipPath></defs>
+<g clip-path="url(#c)"><rect width="1200" height="160" fill="#f4eee4"/><rect width="1200" height="160" fill="url(#g)"/>
+<g class="rise d1"><text x="56" y="50" class="mono" font-size="13" letter-spacing="3.5" fill="#b45f2b" font-weight="700">06 · CREDITS</text></g>
+<g class="rise d2"><text x="54" y="104" class="sans" font-size="46" font-weight="800" letter-spacing="-1.6" fill="#1b1511">Standing on their <tspan class="serif" font-weight="400" fill="#b45f2b" letter-spacing="-.5" font-size="50">shoulders</tspan></text></g>
+<path class="draw" d="M56 130 Q74 126 92 130 Q110 134 128 130 Q146 126 164 130 Q182 134 200 130 Q218 126 236 130 Q254 134 272 130 Q290 126 308 130 Q326 134 344 130 Q362 126 380 130 Q398 134 416 130 Q434 126 452 130 Q470 134 488 130 Q506 126 524 130 Q542 134 560 130 Q578 126 596 130 Q614 134 632 130 Q650 126 668 130 Q672 134 677 130" fill="none" stroke="#b45f2b" stroke-width="3" stroke-linecap="round"/>
+<g transform="translate(930 22)"><g class="bk" style="animation-delay:0.00s"><rect x="22" y="48" width="26" height="64" rx="4" fill="#b45f2b"/><rect x="27" y="56" width="16" height="3" rx="1.5" fill="#f4eee4" opacity=".6"/></g><g class="bk" style="animation-delay:0.22s"><rect x="54" y="28" width="22" height="84" rx="4" fill="#24160f"/><rect x="59" y="36" width="12" height="3" rx="1.5" fill="#f4eee4" opacity=".6"/></g><g class="bk" style="animation-delay:0.44s"><rect x="82" y="56" width="22" height="56" rx="4" fill="#4f7a5a"/><rect x="87" y="64" width="12" height="3" rx="1.5" fill="#f4eee4" opacity=".6"/></g><g class="bk" style="animation-delay:0.66s"><rect x="110" y="20" width="26" height="92" rx="4" fill="#e29358"/><rect x="115" y="28" width="16" height="3" rx="1.5" fill="#f4eee4" opacity=".6"/></g><g class="bk" style="animation-delay:0.88s"><rect x="142" y="42" width="22" height="70" rx="4" fill="#8a5a7a"/><rect x="147" y="50" width="12" height="3" rx="1.5" fill="#f4eee4" opacity=".6"/></g><g class="bk" style="animation-delay:1.10s"><rect x="170" y="32" width="22" height="80" rx="4" fill="#24160f"/><rect x="175" y="40" width="12" height="3" rx="1.5" fill="#f4eee4" opacity=".6"/></g><g class="bk" style="animation-delay:1.32s"><rect x="198" y="52" width="26" height="60" rx="4" fill="#b45f2b"/><rect x="203" y="60" width="16" height="3" rx="1.5" fill="#f4eee4" opacity=".6"/></g><rect x="12" y="112" width="230" height="4" rx="2" fill="#1b1511" opacity=".7"/></g></g></svg>
