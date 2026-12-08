@@ -21,8 +21,11 @@ const view = (v: { _id: unknown; word: string; meaning?: string | null; kannada?
 });
 
 export const GET = route({}, async ({ user }) => {
-  const items = await Vocab.find({ userId: user._id }).sort({ createdAt: -1 }).limit(300).lean();
-  return { items: items.map(view) };
+  const [items, dueCount] = await Promise.all([
+    Vocab.find({ userId: user._id }).sort({ createdAt: -1 }).limit(300).lean(),
+    Vocab.countDocuments({ userId: user._id, nextReviewAt: { $lte: new Date() } }),
+  ]);
+  return { items: items.map(view), dueCount };
 });
 
 export const POST = route({}, async ({ req, user }) => {

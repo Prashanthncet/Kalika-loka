@@ -28,7 +28,7 @@ await page.getByRole("button", { name: "Start learning" }).click();
 await page.waitForURL("**/dashboard");
 
 await page.goto(FRONT + "/speak");
-await page.getByRole("button", { name: /Introduce yourself/ }).click();
+await page.getByRole("button", { name: /^Beginner Introduce yourself/ }).click();
 ok("session opens with the partner's first question", await seen(page.getByText(/tell me your name/)));
 
 await page.getByRole("button", { name: "Record answer" }).click();

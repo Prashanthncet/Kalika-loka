@@ -4,8 +4,6 @@ import { use, useMemo, useState } from "react";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
-import Card from "@mui/material/Card";
-import Chip from "@mui/material/Chip";
 import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
 import ToggleButton from "@mui/material/ToggleButton";
@@ -15,7 +13,9 @@ import LinearProgress from "@mui/material/LinearProgress";
 import { AnimatePresence, motion } from "motion/react";
 import { Confetti, Reveal } from "@/components/motion";
 import ListenButton from "@/components/ListenButton";
-import { ErrorRetry, LoadingBlock } from "@/components/ui";
+import { ErrorRetry, Eyebrow, LoadingBlock, Panel, Tag } from "@/components/ui";
+import ArrowBackRounded from "@mui/icons-material/ArrowBackRounded";
+import LocalFireDepartmentOutlined from "@mui/icons-material/LocalFireDepartmentOutlined";
 import { api, label, useApi } from "@/lib/client";
 
 type Q = { id: string; type: "mcq" | "fill"; prompt: string; options: string[] };
@@ -80,55 +80,64 @@ export default function Page({ params }: { params: Promise<{ slug: string }> }) 
   const { lesson } = data;
 
   return (
-    <Stack spacing={3} sx={{ maxWidth: 760 }}>
-      <title>{`${lesson.title} · English Tutor`}</title>
-      <Button component={Link} href="/learn" sx={{ alignSelf: "flex-start" }}>
-        ← All lessons
+    <Stack spacing={3.5} sx={{ maxWidth: 780 }}>
+      <title>{`${lesson.title} · Kalika Loka`}</title>
+      <Button component={Link} href="/learn" startIcon={<ArrowBackRounded />} color="inherit" sx={{ alignSelf: "flex-start", ml: -1.5, color: "text.secondary" }}>
+        All lessons
       </Button>
-      <Stack spacing={1}>
-        <Stack direction="row" spacing={1}>
-          <Chip size="small" label={label(lesson.level)} />
-          <Chip size="small" label={lesson.topic} />
-        </Stack>
-        <Typography variant="h2" component="h1">
+      <Box component={motion.div} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }} sx={{ mt: "8px !important" }}>
+        <Eyebrow>
+          {label(lesson.level)} · {lesson.topic}
+        </Eyebrow>
+        <Typography variant="h1" component="h1" sx={{ mt: 1, fontSize: "clamp(2.3rem, 1.6rem + 2.6vw, 3.6rem)" }}>
           {lesson.title}
         </Typography>
-      </Stack>
+        <Typography className="serif" sx={{ mt: 1, fontSize: { xs: 19, md: 22 }, color: "text.secondary" }}>
+          About {lesson.minutes} minutes · {data.questions.length} practice questions
+        </Typography>
+      </Box>
 
       {phase === "read" && (
         <Stack spacing={3}>
-          <Card sx={{ p: { xs: 2.5, sm: 4 } }}>
-            <Stack spacing={2}>
+          <Panel pad={4}>
+            <Eyebrow color="text.secondary">The idea</Eyebrow>
+            <Stack spacing={2} sx={{ mt: 1.5 }}>
               {lesson.explanation.split("\n\n").map((p, i) => (
-                <Typography key={i} sx={{ fontSize: "1.0625rem", lineHeight: 1.7 }}>
+                <Typography key={i} sx={i === 0 ? { fontSize: { xs: 19, md: 21 }, lineHeight: 1.5, fontWeight: 550, letterSpacing: "-0.015em" } : { fontSize: "1.0625rem", lineHeight: 1.7 }}>
                   {p}
                 </Typography>
               ))}
             </Stack>
-          </Card>
+          </Panel>
           {lesson.kannadaHint && (
-            <Alert icon={false} severity="info" lang="kn" sx={{ fontSize: "1rem" }}>
-              {lesson.kannadaHint}
-            </Alert>
+            <Panel pad={2.5} sx={{ bgcolor: "sage.soft", borderColor: "transparent" }}>
+              <Eyebrow color="sage.main">ಕನ್ನಡದಲ್ಲಿ · in Kannada</Eyebrow>
+              <Typography lang="kn" className="kn" sx={{ mt: 0.75, fontSize: "1.02rem", lineHeight: 1.75 }}>
+                {lesson.kannadaHint}
+              </Typography>
+            </Panel>
           )}
-          <Stack spacing={1.5}>
-            <Typography variant="h5" component="h2">
-              Examples
-            </Typography>
-            {lesson.examples.map((e, i) => (
-              <Card key={i} sx={{ p: 2, display: "flex", alignItems: "center", gap: 1.5, justifyContent: "space-between" }}>
-                <Box>
-                  <Typography sx={{ fontWeight: 600 }}>{e.en}</Typography>
-                  {e.note && (
-                    <Typography variant="body2" color="text.secondary">
-                      {e.note}
-                    </Typography>
-                  )}
-                </Box>
-                <ListenButton text={e.en} compact label={`Listen: ${e.en}`} />
-              </Card>
-            ))}
-          </Stack>
+          <Box>
+            <Eyebrow>Examples</Eyebrow>
+            <Box sx={{ mt: 1.25, borderTop: 1, borderColor: "text.primary" }}>
+              {lesson.examples.map((e, i) => (
+                <Stack key={i} direction="row" spacing={2} sx={{ alignItems: "center", py: 1.5, borderBottom: 1, borderColor: "divider" }}>
+                  <Typography className="serif" sx={{ fontSize: 22, color: "primary.main", width: 22, flexShrink: 0 }}>
+                    {i + 1}
+                  </Typography>
+                  <Box sx={{ flex: 1, minWidth: 0 }}>
+                    <Typography sx={{ fontWeight: 650, fontSize: 16.5, letterSpacing: "-0.01em" }}>{e.en}</Typography>
+                    {e.note && (
+                      <Typography variant="body2" color="text.secondary">
+                        {e.note}
+                      </Typography>
+                    )}
+                  </Box>
+                  <ListenButton text={e.en} compact label={`Listen: ${e.en}`} />
+                </Stack>
+              ))}
+            </Box>
+          </Box>
           <Button variant="contained" size="large" onClick={() => setPhase("quiz")} sx={{ alignSelf: { xs: "stretch", sm: "flex-start" } }}>
             Practise ({data.questions.length} questions)
           </Button>
@@ -139,7 +148,7 @@ export default function Page({ params }: { params: Promise<{ slug: string }> }) 
       {phase === "quiz" && !finished && q && (
         <AnimatePresence mode="wait">
         <motion.div key={q.id} initial={{ opacity: 0, x: 40 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -40 }} transition={{ duration: 0.25 }}>
-        <Card sx={{ p: { xs: 2.5, sm: 4 } }}>
+        <Panel pad={4}>
           <Stack spacing={3}>
             <Stack direction="row" spacing={2} sx={{ alignItems: "center" }}>
               <Typography variant="overline" color="text.secondary" sx={{ whiteSpace: "nowrap" }}>
@@ -148,11 +157,13 @@ export default function Page({ params }: { params: Promise<{ slug: string }> }) 
               <LinearProgress variant="determinate" value={(seen.length / data.questions.length) * 100} aria-label="Lesson progress" sx={{ flex: 1 }} />
               {combo >= 2 && (
                 <motion.span key={combo} initial={{ scale: 0.4, rotate: -12 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: "spring", stiffness: 500, damping: 16 }}>
-                  <Chip size="small" color="warning" label={`🔥 ${combo} in a row`} />
+                  <Tag tone="accent">
+                    <LocalFireDepartmentOutlined sx={{ fontSize: 15 }} /> {combo} in a row
+                  </Tag>
                 </motion.span>
               )}
             </Stack>
-            <Typography variant="h4" component="h2">
+            <Typography variant="h3" component="h2">
               {q.prompt}
             </Typography>
             {q.type === "mcq" ? (
@@ -194,34 +205,35 @@ export default function Page({ params }: { params: Promise<{ slug: string }> }) 
               </Button>
             )}
           </Stack>
-        </Card>
+        </Panel>
         </motion.div>
         </AnimatePresence>
       )}
 
       {phase === "quiz" && finished && (
         <Reveal>
-        <Card sx={{ p: { xs: 2.5, sm: 4 } }}>
+        <Panel tone="espresso" pad={4}>
           <Stack spacing={2}>
-            <Typography variant="h3" component="h2">
+            <Eyebrow color="#e29358 !important">Lesson complete</Eyebrow>
+            <Typography component="h2" sx={{ fontSize: { xs: 36, md: 48 }, fontWeight: 800, letterSpacing: "-0.045em", lineHeight: 1 }}>
               Nice work!
             </Typography>
-            <Typography>
+            <Typography className="serif" sx={{ fontSize: { xs: 21, md: 24 } }}>
               You answered {score.right} of {score.total} correctly this time.
             </Typography>
-            <Typography color="text.secondary">
+            <Typography sx={{ color: "#cdbdaa !important" }}>
               {score.mastered ? "You have mastered this lesson." : "Mastery needs repeated correct answers, so practise it again on another day."}
             </Typography>
             <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5}>
               <Button variant="contained" component={Link} href="/learn">
                 More lessons
               </Button>
-              <Button variant="tonal" onClick={() => { setSeen([]); setScore({ right: 0, total: 0, mastered: score.mastered }); setCurrent(null); setResult(null); setAnswer(""); reload(); }}>
+              <Button variant="outlined" sx={{ color: "#f4eee4", borderColor: "rgba(244,238,228,.3)", "&:hover": { borderColor: "#f4eee4" } }} onClick={() => { setSeen([]); setScore({ right: 0, total: 0, mastered: score.mastered }); setCurrent(null); setResult(null); setAnswer(""); reload(); }}>
                 Practise again
               </Button>
             </Stack>
           </Stack>
-        </Card>
+        </Panel>
         </Reveal>
       )}
     </Stack>

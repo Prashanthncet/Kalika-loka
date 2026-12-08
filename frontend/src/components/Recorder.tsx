@@ -212,16 +212,18 @@ export default function Recorder({
             >
               Cancel
             </Button>
-            <Box role="timer" aria-live="off" sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-              <Box sx={{ width: 10, height: 10, borderRadius: "50%", bgcolor: "error.main", animation: "pulse 1.2s infinite", "@keyframes pulse": { "50%": { opacity: 0.3 } } }} />
-              <Typography>Recording {mmss}</Typography>
+            <Box role="timer" aria-live="off" sx={{ display: "flex", alignItems: "center", gap: 1, px: 1.5, height: 34, borderRadius: 100, border: 1, borderColor: "divider", bgcolor: "paperRaised" }}>
+              <Box sx={{ width: 9, height: 9, borderRadius: "50%", bgcolor: "error.main", boxShadow: "0 0 0 0 rgba(179,38,30,.5)", animation: "kl-rec 1.4s infinite", "@keyframes kl-rec": { "0%": { boxShadow: "0 0 0 0 rgba(179,38,30,.45)" }, "70%": { boxShadow: "0 0 0 8px rgba(179,38,30,0)" }, "100%": { boxShadow: "0 0 0 0 rgba(179,38,30,0)" } } }} />
+              <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                Recording <span className="mono">{mmss}</span>
+              </Typography>
             </Box>
           </>
         )}
         {phase === "uploading" && <Spinner label="Turning your speech into text…" />}
       </Stack>
       {phase === "recording" && mode === "browser" && live && (
-        <Typography color="text.secondary" aria-live="polite" sx={{ fontStyle: "italic" }}>
+        <Typography className="serif" color="text.secondary" aria-live="polite" sx={{ fontSize: 19, lineHeight: 1.35 }}>
           {live}
         </Typography>
       )}
@@ -245,7 +247,9 @@ export default function Recorder({
         </Alert>
       )}
       <Dialog open={askConsent} onClose={() => setAskConsent(false)}>
-        <DialogTitle>Use your microphone?</DialogTitle>
+        <DialogTitle sx={{ fontWeight: 800, letterSpacing: "-0.03em", fontSize: 24 }}>
+          Use your <em className="serif" style={{ color: "var(--mui-palette-primary-main)" }}>microphone?</em>
+        </DialogTitle>
         <DialogContent>
           <DialogContentText>
             Your recording is sent to our speech service, converted to text and immediately discarded. We do not keep your audio or use it to train models. You can change this in Profile at any time.

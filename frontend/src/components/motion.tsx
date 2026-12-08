@@ -9,7 +9,7 @@ export function MotionProvider({ children }: { children: React.ReactNode }) {
   return <MotionConfig reducedMotion="user">{children}</MotionConfig>;
 }
 
-const EASE = [0.2, 0, 0, 1] as const; // M3 "emphasized decelerate"
+const EASE = [0.22, 1, 0.36, 1] as const; // editorial ease-out (matches the UI kit)
 
 /** Enter animation for a block; `index` staggers siblings. */
 export function Reveal({ children, index = 0, y = 16 }: { children: React.ReactNode; index?: number; y?: number }) {
@@ -81,7 +81,8 @@ export function Confetti({ fire }: { fire: number }) {
   const [bits, setBits] = useState<{ id: number; x: number; y: number; r: number; c: string; s: number }[]>([]);
   useEffect(() => {
     if (!fire || reduce) return;
-    const colors = [theme.vars?.palette.primary.main ?? "#1B6B5F", "#F9A825", "#E91E63", "#42A5F5", "#66BB6A"];
+    // editorial palette: terracotta, amber, sage, espresso, sand
+    const colors = [theme.vars?.palette.primary.main ?? "#b45f2b", "#e29358", "#4f7a5a", "#3a2519", "#d9c3a3"];
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setBits(Array.from({ length: 36 }, (_, i) => ({ id: fire * 100 + i, x: (Math.random() - 0.5) * 360, y: -(120 + Math.random() * 220), r: Math.random() * 540 - 270, c: colors[i % colors.length], s: 6 + Math.random() * 6 })));
     const t = setTimeout(() => setBits([]), 1800);

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="36" viewBox="0 0 1200 36" role="img" aria-label="divider">
+  <style>
+    .w{animation:slide 6s linear infinite}
+    @keyframes slide{from{transform:translateX(0)}to{transform:translateX(-200px)}}
+    @media (prefers-reduced-motion: reduce){.w{animation:none}}
+  </style>
+  <g class="w">
+    <path d="M0 18 Q 50 4 100 18 T 200 18 T 300 18 T 400 18 T 500 18 T 600 18 T 700 18 T 800 18 T 900 18 T 1000 18 T 1100 18 T 1200 18 T 1300 18 T 1400 18" fill="none" stroke="#b45f2b" stroke-width="2" opacity=".55"/>
+  </g>
+  <circle cx="600" cy="18" r="5" fill="#1b1511"/>
+</svg>

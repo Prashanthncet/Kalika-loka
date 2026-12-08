@@ -10,7 +10,7 @@ export class LlmOutputError extends Error {}
 export const llmLabel = () => (env().LLM_PROVIDER === "ollama" ? "Ollama" : "Language model");
 
 /** TutorLLM adapter. Callers only see chatJson(); the engine (hosted OpenAI-compatible API or local Ollama) is chosen by env. */
-async function chat(messages: ChatMsg[], task: string): Promise<string> {
+export async function chat(messages: ChatMsg[], task: string): Promise<string> {
   const e = env();
   if (e.LLM_PROVIDER === "ollama") {
     const res = await providerFetch(`${e.OLLAMA_URL}/api/chat`, {
@@ -22,6 +22,7 @@ async function chat(messages: ChatMsg[], task: string): Promise<string> {
         messages,
         stream: false,
         format: "json",
+        keep_alive: e.OLLAMA_KEEP_ALIVE,
         ...(e.OLLAMA_DISABLE_THINKING === "true" ? { think: false } : {}),
         // Qwen3 README: Ollama's defaults (num_ctx 2048, unbounded num_predict) cause trouble, so set both.
         options: { temperature: 0.3, num_ctx: e.OLLAMA_NUM_CTX, num_predict: 1024 },

@@ -1,20 +1,27 @@
 "use client";
-import Alert from "@mui/material/Alert";
+import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
+import RefreshRounded from "@mui/icons-material/RefreshRounded";
+import { Eyebrow, Panel, Title } from "./ui";
 
 /** Shown when the API (or its database) cannot be reached, instead of a blank crash page. */
 export default function BackendError({ reset }: { error?: Error; reset: () => void }) {
   return (
-    <Stack spacing={2} sx={{ maxWidth: 640, mx: "auto", py: 6, px: 2 }}>
-      <Typography variant="h3" component="h1">
-        Can&apos;t reach the learning server
-      </Typography>
-      <Alert severity="warning">
-        The app is running, but the backend (port 3501) did not answer. Start it with <code>npm run dev</code> inside the <code>backend</code> folder, then try again.
-      </Alert>
-      <Button variant="contained" onClick={reset} sx={{ alignSelf: "flex-start" }}>
+    <Stack spacing={3} sx={{ maxWidth: 640, mx: "auto", py: { xs: 5, md: 9 }, px: 2 }}>
+      <Box>
+        <Eyebrow>Connection problem</Eyebrow>
+        <Title variant="h2" component="h1" accent="learning server." sx={{ mt: 1 }}>
+          Can&apos;t reach the
+        </Title>
+      </Box>
+      <Panel tone="sand" pad={2.5}>
+        <Typography>
+          The app is running, but the backend (port 3501) did not answer. Start it with <code className="mono">npm run dev</code> inside the <code className="mono">backend</code> folder, then try again.
+        </Typography>
+      </Panel>
+      <Button variant="contained" size="large" startIcon={<RefreshRounded />} onClick={reset} sx={{ alignSelf: "flex-start" }}>
         Try again
       </Button>
     </Stack>

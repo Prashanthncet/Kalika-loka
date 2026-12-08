@@ -13,7 +13,11 @@ export const POST = route({}, async ({ req, user }) => {
     scenarioTitle: sc.title,
     turns: [{ role: "assistant", text: sc.opening }],
   });
-  return { sessionId: String(s._id), scenario: { title: sc.title, description: sc.description }, opening: sc.opening };
+  return {
+    sessionId: String(s._id),
+    scenario: { title: sc.title, description: sc.description, persona: sc.persona, goal: sc.goal ?? "", category: sc.category || "daily", level: sc.level, phrases: sc.phrases ?? [] },
+    opening: sc.opening,
+  };
 });
 
 export const GET = route({}, async ({ user }) => {

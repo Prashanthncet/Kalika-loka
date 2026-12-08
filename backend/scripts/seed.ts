@@ -4,10 +4,11 @@ import mongoose from "mongoose";
 import { Lesson, PronTarget, Question, Scenario, Word } from "../src/lib/models/content";
 import { User } from "../src/lib/models/user";
 import { communicationLessons, communicationScenarios } from "../seed-data/communication";
+import { indiaScenarios, scenarioExtras } from "../seed-data/india";
 import { lessons as baseLessons, pronTargets, scenarios as baseScenarios, words } from "../seed-data/lessons";
 
 const lessons = [...baseLessons, ...communicationLessons];
-const scenarios = [...baseScenarios, ...communicationScenarios];
+const scenarios = [...baseScenarios, ...communicationScenarios, ...indiaScenarios];
 
 /** Idempotent: upserts admin + starter content by slug/word. Lessons already edited by admins keep their questions. */
 export async function seedAll() {
@@ -17,6 +18,11 @@ export async function seedAll() {
     if ((await Question.countDocuments({ lessonId: doc._id })) === 0) await Question.insertMany(questions.map((q) => ({ ...q, lessonId: doc._id })));
   }
   for (const s of scenarios) await Scenario.updateOne({ slug: s.slug }, { $setOnInsert: s }, { upsert: true });
+  // Older scenarios gain category/goal/phrases; only empty fields are filled, so admin edits are kept.
+  for (const [slug, x] of Object.entries(scenarioExtras)) {
+    await Scenario.updateOne({ slug, $or: [{ goal: { $exists: false } }, { goal: "" }] }, { $set: { goal: x.goal, category: x.category } });
+    await Scenario.updateOne({ slug, $or: [{ phrases: { $exists: false } }, { phrases: { $size: 0 } }] }, { $set: { phrases: x.phrases } });
+  }
   for (const w of words) await Word.updateOne({ word: w.word }, { $setOnInsert: w }, { upsert: true });
   for (const p of pronTargets) await PronTarget.updateOne({ text: p.text }, { $setOnInsert: p }, { upsert: true });
 }

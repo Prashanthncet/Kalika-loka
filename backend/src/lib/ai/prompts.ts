@@ -62,7 +62,7 @@ Reply with ONLY one JSON object:
  "phrases": [{"kannada": string, "english": string}], "vocabulary": [{"word": string, "meaning": string, "kannada": string}],
  "grammar_note": string, "try_prompt": string}
 natural_english = what a fluent speaker would say in conversation; professional_english = suitable for an interview or email.
-phrases = phrase-by-phrase mapping (max 8). vocabulary = 3-5 useful English words with simple meaning and Kannada gloss. grammar_note = one short beginner-friendly point.
+phrases = phrase-by-phrase mapping (max 6). vocabulary = 3-4 useful English words with simple meaning and Kannada gloss. grammar_note = one short beginner-friendly point.
 try_prompt = a short instruction asking the learner to say it again in English.`;
 
 export const WRITING_SYSTEM = `You are a writing coach for college students. Give feedback on the learner's text WITHOUT changing their meaning.

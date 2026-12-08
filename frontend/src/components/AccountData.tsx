@@ -13,6 +13,7 @@ import Stack from "@mui/material/Stack";
 import Switch from "@mui/material/Switch";
 import Typography from "@mui/material/Typography";
 import { api } from "@/lib/client";
+import { Eyebrow } from "./ui";
 
 /** Privacy controls: audio consent, data export, account deletion (PRD §13). */
 export default function AccountData({ audioConsent }: { audioConsent: boolean }) {
@@ -43,28 +44,32 @@ export default function AccountData({ audioConsent }: { audioConsent: boolean })
   }
 
   return (
-    <Stack spacing={3}>
-      <Typography variant="h4" component="h2">
-        Privacy and data
-      </Typography>
+    <Stack spacing={2.5}>
+      <div>
+        <Eyebrow>Your data</Eyebrow>
+        <Typography variant="h4" component="h2" sx={{ mt: 0.5 }}>
+          Privacy and data
+        </Typography>
+      </div>
       {error && <Alert severity="error">{error}</Alert>}
       <FormControlLabel
         control={<Switch checked={consent} onChange={(e) => toggle(e.target.checked)} />}
         label="Allow microphone recordings to be processed for speech practice"
+        sx={{ alignItems: "flex-start", mx: 0, gap: 1, "& .MuiFormControlLabel-label": { pt: 1, fontWeight: 600 } }}
       />
       <Typography variant="body2" color="text.secondary">
         Recordings are sent to the speech service, turned into text and then discarded. We never keep raw audio or use it to train models.
       </Typography>
-      <Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
+      <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5} useFlexGap sx={{ flexWrap: "wrap", pt: 2, borderTop: 1, borderColor: "divider" }}>
         <Button variant="tonal" component="a" href="/api/v1/me/data" download>
           Download my data
         </Button>
-        <Button variant="outlined" color="error" onClick={() => setConfirm(true)}>
+        <Button variant="outlined" color="error" onClick={() => setConfirm(true)} sx={{ color: "error.main" }}>
           Delete my account
         </Button>
       </Stack>
       <Dialog open={confirm} onClose={() => setConfirm(false)}>
-        <DialogTitle>Delete your account?</DialogTitle>
+        <DialogTitle sx={{ fontWeight: 800, letterSpacing: "-0.03em", fontSize: 24 }}>Delete your account?</DialogTitle>
         <DialogContent>
           <DialogContentText>This permanently removes your profile, progress, saved words and conversations. It cannot be undone.</DialogContentText>
         </DialogContent>
