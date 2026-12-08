@@ -583,10 +583,7 @@ function Numbers() {
           <h2 className={s.h2}>
             English that sounds <span className={s.accent}>like your life.</span>
           </h2>
-          <p className={s.lead}>Bank counters, hostel wardens, auto fares and placement panels: practise the moments you actually face, with Kannada beside you when you need it.</p>
-          <div className={s.madeKn} aria-hidden>
-            ಕನ್ನಡ
-          </div>
+          <p className={s.lead}>Bank counters, hostel wardens, auto fares and placement panels. Practise the moments you actually face, with Kannada beside you.</p>
         </In>
         <div className={s.statGrid}>
           <Tilt className={cx(s.statCard, s.cardDark)}>
@@ -649,34 +646,90 @@ const FAQ = [
   ["Who is it for?", "College students and job seekers who understand English but freeze when they have to speak it: in class, in interviews, at placements and in daily life."],
 ]
 
+type Msg = { id: number; me: boolean; text: string; time: string };
+const clock = () => new Date().toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" });
+
 function Faq() {
-  const [open, setOpen] = useState(0);
+  const [msgs, setMsgs] = useState<Msg[]>([
+    { id: 0, me: false, text: "Namaskara! 👋 I'm Kavya from Kalika Loka. Tap a question below and I'll answer.", time: "" },
+  ]);
+  const [typing, setTyping] = useState(false);
+  const [asked, setAsked] = useState<number[]>([]);
+  const body = useRef<HTMLDivElement>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (timer.current) clearTimeout(timer.current);
+  }, []);
+  useEffect(() => {
+    body.current?.scrollTo({ top: body.current.scrollHeight, behavior: "smooth" });
+  }, [msgs, typing]);
+  function ask(i: number) {
+    if (typing) return;
+    const [q, a] = FAQ[i];
+    setAsked((x) => [...x, i]);
+    setMsgs((m) => [...m, { id: m.length, me: true, text: q, time: clock() }]);
+    setTyping(true);
+    timer.current = setTimeout(() => {
+      setTyping(false);
+      setMsgs((m) => [...m, { id: m.length, me: false, text: a, time: clock() }]);
+    }, 1300);
+  }
+  const left = FAQ.map((f, i) => i).filter((i) => !asked.includes(i));
   return (
     <section id="faq" className={s.section} style={{ paddingTop: 0 }}>
-      <div className={s.wrap}>
+      <div className={cx(s.wrap, s.split)}>
         <In>
           <div className={s.eyebrow}>Questions</div>
           <h2 className={s.h2}>
-            Honest <span className={s.accent}>answers.</span>
+            Just <span className={s.accent}>ask us.</span>
           </h2>
+          <p className={s.lead}>Tap a question in the chat and Kavya will answer, the same way she does inside the app: short, clear and friendly.</p>
         </In>
-        <div className={s.faq}>
-          {FAQ.map(([q, a], i) => (
-            <In key={q} delay={i * 0.05} y={16} className={cx(s.faqItem, open === i && s.open)}>
-              <button className={s.faqQ} aria-expanded={open === i} onClick={() => setOpen(open === i ? -1 : i)}>
-                {q}
-                <span className={s.plus}>+</span>
-              </button>
+        <In delay={0.1}>
+          <div className={s.wa}>
+            <div className={s.waHead}>
+              <Av l="K" c="#b45f2b" size={40} />
+              <div>
+                <b>Kavya · Kalika Loka</b>
+                <small>{typing ? "typing…" : "online"}</small>
+              </div>
+            </div>
+            <div className={s.waBody} ref={body}>
+              <div className={s.waDay}>TODAY</div>
               <AnimatePresence initial={false}>
-                {open === i && (
-                  <motion.div className={s.faqA} initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.45, ease: EASE }}>
-                    <p>{a}</p>
+                {msgs.map((m) => (
+                  <motion.div key={m.id} className={cx(s.waMsg, m.me ? s.waOut : s.waIn)} initial={{ opacity: 0, y: 12, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.35, ease: EASE }}>
+                    {m.text}
+                    <span className={s.waTime}>
+                      {m.time}
+                      {m.me && <span className={s.waTicks}>✓✓</span>}
+                    </span>
+                  </motion.div>
+                ))}
+                {typing && (
+                  <motion.div key="typing" className={cx(s.waMsg, s.waIn, s.waTyping)} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
+                    <i />
+                    <i />
+                    <i />
                   </motion.div>
                 )}
               </AnimatePresence>
-            </In>
-          ))}
-        </div>
+            </div>
+            <div className={s.waChips}>
+              {left.length === 0 ? (
+                <button className={s.waChip} onClick={() => setAsked([])}>
+                  ↺ Ask again
+                </button>
+              ) : (
+                left.map((i) => (
+                  <button key={i} className={s.waChip} onClick={() => ask(i)} disabled={typing}>
+                    {FAQ[i][0]}
+                  </button>
+                ))
+              )}
+            </div>
+          </div>
+        </In>
       </div>
     </section>
   );
