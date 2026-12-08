@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="580" height="300" viewBox="0 0 580 300" role="img" aria-label="Find your level"><title>Find your level</title><style>
+.sans{font-family:-apple-system,"Segoe UI",Helvetica,Arial,sans-serif}
+.serif{font-family:Georgia,"Times New Roman",serif;font-style:italic}
+.mono{font-family:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",Menlo,monospace}
+.kn{font-family:"Noto Sans Kannada","Tunga","Nirmala UI",sans-serif}
+.rise{animation:rise .9s cubic-bezier(.22,1,.36,1) both}
+.d1{animation-delay:.1s}.d2{animation-delay:.3s}.d3{animation-delay:.5s}.d4{animation-delay:.7s}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.draw{stroke-dasharray:1600;animation:draw 2.2s cubic-bezier(.22,1,.36,1) .5s both}
+@keyframes draw{from{stroke-dashoffset:1600}to{stroke-dashoffset:0}}
+.bar{transform-box:fill-box;transform-origin:center;animation:eq 1.2s ease-in-out infinite}
+@keyframes eq{0%,100%{transform:scaleY(.3)}50%{transform:scaleY(1)}}
+.caret{animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.fb{transform-box:fill-box;transform-origin:center}
+.lb{transform-box:fill-box;transform-origin:left center}
+.fill{animation:fill 7s cubic-bezier(.4,0,.2,1) infinite}@keyframes fill{0%{stroke-dashoffset:460}55%,90%{stroke-dashoffset:230}100%{stroke-dashoffset:460}}.n0{animation:n0 7s infinite}@keyframes n0{0%,2%{transform:scale(0)}7%,90%{transform:scale(1)}96%,100%{transform:scale(0)}}.n1{animation:n1 7s infinite}@keyframes n1{0%,28%{transform:scale(0)}33%,90%{transform:scale(1)}96%,100%{transform:scale(0)}}.n2{animation:n2 7s infinite}@keyframes n2{0%,54%{transform:scale(0)}59%,90%{transform:scale(1)}96%,100%{transform:scale(0)}}.chip{animation:chip 7s infinite}@keyframes chip{0%,56%{opacity:0;transform:translateY(6px)}62%,90%{opacity:1;transform:none}96%,100%{opacity:0}}@media (prefers-reduced-motion: reduce){*{animation:none!important}.rmh{opacity:0!important}}</style>
+<defs><radialGradient id="g" cx="100%" cy="0%" r="75%"><stop offset="0" stop-color="#e29358" stop-opacity="0.16"/><stop offset="1" stop-color="#e29358" stop-opacity="0"/></radialGradient>
+<clipPath id="c"><rect x="1" y="1" width="578" height="298" rx="22"/></clipPath></defs>
+<g clip-path="url(#c)"><rect width="580" height="300" fill="#fbf8f2"/><rect width="580" height="300" fill="url(#g)"/>
+<g class="rise d1"><text x="32" y="42" class="mono" font-size="11.5" letter-spacing="3" font-weight="700" fill="#b45f2b">TODAY · MY PATH</text></g>
+<g class="rise d2"><text x="31" y="82" class="sans" font-size="31" font-weight="800" letter-spacing="-1" fill="#1b1511">Find your <tspan class="serif" font-weight="400" font-size="33" letter-spacing="-.3" fill="#b45f2b">level</tspan></text></g>
+<g class="rise d3 sans" font-size="15" fill="#5b4d43"><text x="32" y="112">A 12-minute adaptive level test gives a CEFR level,</text><text x="32" y="133">then a week-by-week plan for your goal, a mastery</text><text x="32" y="154">map and a calendar export.</text></g>
+<g class="rise d4"><line x1="60" y1="222" x2="520" y2="222" stroke="#e6dccd" stroke-width="6" stroke-linecap="round"/><line class="fill" x1="60" y1="222" x2="520" y2="222" stroke="#b45f2b" stroke-width="6" stroke-linecap="round" stroke-dasharray="460"/><circle cx="60" cy="222" r="11" fill="#fbf8f2" stroke="#d9c9b6" stroke-width="2"/><circle class="n0 fb" cx="60" cy="222" r="11" fill="#b45f2b"/><text x="60" y="256" text-anchor="middle" class="mono" font-size="13" font-weight="700" fill="#1b1511">A1</text><circle cx="175" cy="222" r="11" fill="#fbf8f2" stroke="#d9c9b6" stroke-width="2"/><circle class="n1 fb" cx="175" cy="222" r="11" fill="#b45f2b"/><text x="175" y="256" text-anchor="middle" class="mono" font-size="13" font-weight="700" fill="#1b1511">A2</text><circle cx="290" cy="222" r="11" fill="#fbf8f2" stroke="#d9c9b6" stroke-width="2"/><circle class="n2 fb" cx="290" cy="222" r="11" fill="#b45f2b"/><text x="290" y="256" text-anchor="middle" class="mono" font-size="13" font-weight="700" fill="#1b1511">B1</text><circle cx="405" cy="222" r="11" fill="#fbf8f2" stroke="#d9c9b6" stroke-width="2"/><text x="405" y="256" text-anchor="middle" class="mono" font-size="13" font-weight="700" fill="#1b1511">B2</text><circle cx="520" cy="222" r="11" fill="#fbf8f2" stroke="#d9c9b6" stroke-width="2"/><text x="520" y="256" text-anchor="middle" class="mono" font-size="13" font-weight="700" fill="#1b1511">C1</text><g class="chip"><rect x="226" y="172" width="128" height="28" rx="14" fill="#1b1511"/><text x="290" y="191" text-anchor="middle" class="sans" font-size="13" font-weight="700" fill="#f4eee4">Your level: B1</text></g></g></g>
+<rect x="1" y="1" width="578" height="298" rx="22" fill="none" stroke="#e6dccd" stroke-width="1.5"/></svg>

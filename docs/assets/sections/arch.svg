@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="160" viewBox="0 0 1200 160" role="img" aria-label="03 · ARCHITECTURE — How it fits together"><title>03 · ARCHITECTURE — How it fits together</title><style>
+.sans{font-family:-apple-system,"Segoe UI",Helvetica,Arial,sans-serif}
+.serif{font-family:Georgia,"Times New Roman",serif;font-style:italic}
+.mono{font-family:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",Menlo,monospace}
+.kn{font-family:"Noto Sans Kannada","Tunga","Nirmala UI",sans-serif}
+.rise{animation:rise .9s cubic-bezier(.22,1,.36,1) both}
+.d1{animation-delay:.1s}.d2{animation-delay:.3s}.d3{animation-delay:.5s}.d4{animation-delay:.7s}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.draw{stroke-dasharray:1600;animation:draw 2.2s cubic-bezier(.22,1,.36,1) .5s both}
+@keyframes draw{from{stroke-dashoffset:1600}to{stroke-dashoffset:0}}
+.bar{transform-box:fill-box;transform-origin:center;animation:eq 1.2s ease-in-out infinite}
+@keyframes eq{0%,100%{transform:scaleY(.3)}50%{transform:scaleY(1)}}
+.caret{animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.fb{transform-box:fill-box;transform-origin:center}
+.lb{transform-box:fill-box;transform-origin:left center}
+.flow{animation:flow 2.4s linear infinite}@keyframes flow{0%{transform:translateX(0);opacity:0}10%,85%{opacity:1}100%{transform:translateX(138px);opacity:0}}@media (prefers-reduced-motion: reduce){*{animation:none!important}.rmh{opacity:0!important}}</style>
+<defs><radialGradient id="g" cx="88%" cy="20%" r="60%"><stop offset="0" stop-color="#e29358" stop-opacity=".30"/><stop offset="1" stop-color="#e29358" stop-opacity="0"/></radialGradient>
+<clipPath id="c"><rect width="1200" height="160" rx="24"/></clipPath></defs>
+<g clip-path="url(#c)"><rect width="1200" height="160" fill="#f4eee4"/><rect width="1200" height="160" fill="url(#g)"/>
+<g class="rise d1"><text x="56" y="50" class="mono" font-size="13" letter-spacing="3.5" fill="#b45f2b" font-weight="700">03 · ARCHITECTURE</text></g>
+<g class="rise d2"><text x="54" y="104" class="sans" font-size="46" font-weight="800" letter-spacing="-1.6" fill="#1b1511">How it fits <tspan class="serif" font-weight="400" fill="#b45f2b" letter-spacing="-.5" font-size="50">together</tspan></text></g>
+<path class="draw" d="M56 130 Q74 126 92 130 Q110 134 128 130 Q146 126 164 130 Q182 134 200 130 Q218 126 236 130 Q254 134 272 130 Q290 126 308 130 Q326 134 344 130 Q362 126 380 130 Q398 134 416 130 Q434 126 452 130 Q470 134 488 130 Q502 126 516 130" fill="none" stroke="#b45f2b" stroke-width="3" stroke-linecap="round"/>
+<g transform="translate(930 22)"><line x1="30" y1="62" x2="220" y2="62" stroke="#d9c9b6" stroke-width="2" stroke-dasharray="4 5"/><circle class="flow" style="animation-delay:0.0s" cx="56" cy="62" r="4.5" fill="#e29358"/><circle class="flow" style="animation-delay:0.8s" cx="56" cy="62" r="4.5" fill="#e29358"/><circle class="flow" style="animation-delay:1.6s" cx="56" cy="62" r="4.5" fill="#e29358"/><circle cx="30" cy="62" r="26" fill="#fbf8f2" stroke="#e2d6c6"/><text x="30" y="67" text-anchor="middle" class="mono" font-size="13" font-weight="700" fill="#1b1511">UI</text><circle cx="125" cy="62" r="26" fill="#24160f" stroke="#e2d6c6"/><text x="125" y="67" text-anchor="middle" class="mono" font-size="13" font-weight="700" fill="#f4eee4">API</text><circle cx="220" cy="62" r="26" fill="#b45f2b" stroke="#e2d6c6"/><text x="220" y="67" text-anchor="middle" class="mono" font-size="13" font-weight="700" fill="#f4eee4">AI</text><text x="125" y="112" text-anchor="middle" class="mono" font-size="11" fill="#5b4d43">localhost only</text></g></g></svg>

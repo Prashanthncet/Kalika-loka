@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="580" height="300" viewBox="0 0 580 300" role="img" aria-label="A coach, not a ghostwriter"><title>A coach, not a ghostwriter</title><style>
+.sans{font-family:-apple-system,"Segoe UI",Helvetica,Arial,sans-serif}
+.serif{font-family:Georgia,"Times New Roman",serif;font-style:italic}
+.mono{font-family:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",Menlo,monospace}
+.kn{font-family:"Noto Sans Kannada","Tunga","Nirmala UI",sans-serif}
+.rise{animation:rise .9s cubic-bezier(.22,1,.36,1) both}
+.d1{animation-delay:.1s}.d2{animation-delay:.3s}.d3{animation-delay:.5s}.d4{animation-delay:.7s}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.draw{stroke-dasharray:1600;animation:draw 2.2s cubic-bezier(.22,1,.36,1) .5s both}
+@keyframes draw{from{stroke-dashoffset:1600}to{stroke-dashoffset:0}}
+.bar{transform-box:fill-box;transform-origin:center;animation:eq 1.2s ease-in-out infinite}
+@keyframes eq{0%,100%{transform:scaleY(.3)}50%{transform:scaleY(1)}}
+.caret{animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.fb{transform-box:fill-box;transform-origin:center}
+.lb{transform-box:fill-box;transform-origin:left center}
+.tw{animation:tw 9s steps(47) infinite}.note{animation:note 9s infinite}@keyframes tw{0%{transform:scaleX(0)}38%,92%{transform:scaleX(1)}100%{transform:scaleX(0)}}@keyframes note{0%,44%{opacity:0;transform:translateY(8px)}50%,92%{opacity:1;transform:none}100%{opacity:0}}@media (prefers-reduced-motion: reduce){*{animation:none!important}.rmh{opacity:0!important}}</style>
+<defs><radialGradient id="g" cx="100%" cy="0%" r="75%"><stop offset="0" stop-color="#e29358" stop-opacity="0.16"/><stop offset="1" stop-color="#e29358" stop-opacity="0"/></radialGradient>
+<clipPath id="c"><rect x="1" y="1" width="578" height="298" rx="22"/></clipPath></defs>
+<g clip-path="url(#c)"><rect width="580" height="300" fill="#fbf8f2"/><rect width="580" height="300" fill="url(#g)"/>
+<g class="rise d1"><text x="32" y="42" class="mono" font-size="11.5" letter-spacing="3" font-weight="700" fill="#b45f2b">PRACTISE · WRITE</text></g>
+<g class="rise d2"><text x="31" y="82" class="sans" font-size="31" font-weight="800" letter-spacing="-1" fill="#1b1511">A coach, <tspan class="serif" font-weight="400" font-size="33" letter-spacing="-.3" fill="#b45f2b">not a ghostwriter</tspan></text></g>
+<g class="rise d3 sans" font-size="15" fill="#5b4d43"><text x="32" y="112">Coach mode never writes for you: it finds your</text><text x="32" y="133">draft's stage and gives one next step per round.</text><text x="32" y="154">Quick feedback checks any paragraph.</text></g>
+<g class="rise d4"><rect x="32" y="178" width="516" height="48" rx="14" fill="#f4eee4" stroke="#e2d6c6"/><clipPath id="tw"><rect class="tw lb" x="46" y="186" width="398" height="32"/></clipPath><text clip-path="url(#tw)" x="48" y="208" class="sans" font-size="16" fill="#1b1511">Last summer I learned to build a small website.</text><g class="note"><rect x="32" y="238" width="420" height="34" rx="17" fill="#1b1511"/><text x="50" y="260" class="sans" font-size="13.5" fill="#f4eee4"><tspan fill="#e29358" font-weight="700">Coach · next step:</tspan> add one example from it.</text></g></g></g>
+<rect x="1" y="1" width="578" height="298" rx="22" fill="none" stroke="#e6dccd" stroke-width="1.5"/></svg>

@@ -10,6 +10,7 @@ const BACKEND = process.env.BACKEND_URL ?? "http://127.0.0.1:3501";
 export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
   if (/\.[a-z0-9]+$/i.test(pathname)) return NextResponse.next(); // static files never create learners
+  if (pathname === "/landing") return NextResponse.next(); // the public landing page never creates learners
 
   if (pathname.startsWith("/admin")) {
     if (pathname === "/admin/login") return NextResponse.next();

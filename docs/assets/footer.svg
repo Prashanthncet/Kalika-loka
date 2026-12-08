@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="180" viewBox="0 0 1200 180" role="img" aria-label="ಕಲಿಯುತ್ತಾ ಇರಿ · keep learning"><title>ಕಲಿಯುತ್ತಾ ಇರಿ · keep learning</title><style>
+.sans{font-family:-apple-system,"Segoe UI",Helvetica,Arial,sans-serif}
+.serif{font-family:Georgia,"Times New Roman",serif;font-style:italic}
+.mono{font-family:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",Menlo,monospace}
+.kn{font-family:"Noto Sans Kannada","Tunga","Nirmala UI",sans-serif}
+.rise{animation:rise .9s cubic-bezier(.22,1,.36,1) both}
+.d1{animation-delay:.1s}.d2{animation-delay:.3s}.d3{animation-delay:.5s}.d4{animation-delay:.7s}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.draw{stroke-dasharray:1600;animation:draw 2.2s cubic-bezier(.22,1,.36,1) .5s both}
+@keyframes draw{from{stroke-dashoffset:1600}to{stroke-dashoffset:0}}
+.bar{transform-box:fill-box;transform-origin:center;animation:eq 1.2s ease-in-out infinite}
+@keyframes eq{0%,100%{transform:scaleY(.3)}50%{transform:scaleY(1)}}
+.caret{animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.fb{transform-box:fill-box;transform-origin:center}
+.lb{transform-box:fill-box;transform-origin:left center}
+.wv{animation:wv 9s linear infinite}.wv2{animation:wv2 6s linear infinite}@keyframes wv{from{transform:translateX(0)}to{transform:translateX(-200px)}}@keyframes wv2{from{transform:translateX(-160px)}to{transform:translateX(0)}}@media (prefers-reduced-motion: reduce){*{animation:none!important}.rmh{opacity:0!important}}</style><defs><clipPath id="c"><rect width="1200" height="180" rx="24"/></clipPath></defs><g clip-path="url(#c)"><rect width="1200" height="180" fill="#24160f"/><g class="wv"><path d="M0 150 q50.0 -12 100.0 0 t100.0 0 q50.0 -12 100.0 0 t100.0 0 q50.0 -12 100.0 0 t100.0 0 q50.0 -12 100.0 0 t100.0 0 q50.0 -12 100.0 0 t100.0 0 q50.0 -12 100.0 0 t100.0 0 q50.0 -12 100.0 0 t100.0 0 q50.0 -12 100.0 0 t100.0 0 q50.0 -12 100.0 0 t100.0 0 q50.0 -12 100.0 0 t100.0 0 q50.0 -12 100.0 0 t100.0 0 q50.0 -12 100.0 0 t100.0 0 q50.0 -12 100.0 0 t100.0 0 q50.0 -12 100.0 0 t100.0 0 V180 H0Z" fill="#b45f2b" opacity=".35"/></g><g class="wv2"><path d="M0 160 q40.0 -9 80.0 0 t80.0 0 q40.0 -9 80.0 0 t80.0 0 q40.0 -9 80.0 0 t80.0 0 q40.0 -9 80.0 0 t80.0 0 q40.0 -9 80.0 0 t80.0 0 q40.0 -9 80.0 0 t80.0 0 q40.0 -9 80.0 0 t80.0 0 q40.0 -9 80.0 0 t80.0 0 q40.0 -9 80.0 0 t80.0 0 q40.0 -9 80.0 0 t80.0 0 q40.0 -9 80.0 0 t80.0 0 q40.0 -9 80.0 0 t80.0 0 q40.0 -9 80.0 0 t80.0 0 q40.0 -9 80.0 0 t80.0 0 q40.0 -9 80.0 0 t80.0 0 q40.0 -9 80.0 0 t80.0 0 q40.0 -9 80.0 0 t80.0 0 q40.0 -9 80.0 0 t80.0 0 V180 H0Z" fill="#e29358" opacity=".25"/></g><g class="rise d1"><text x="600" y="78" text-anchor="middle" font-size="40" fill="#e29358"><tspan class="kn" font-weight="700">ಕಲಿಯುತ್ತಾ ಇರಿ</tspan><tspan class="serif" fill="#f4eee4" font-size="38"> · keep learning</tspan></text></g><g class="rise d2"><text x="600" y="112" text-anchor="middle" class="mono" font-size="13" letter-spacing="2.5" fill="#d9cbbb">MADE FOR KANNADA-SPEAKING STUDENTS · RUNS OFFLINE</text></g></g></svg>

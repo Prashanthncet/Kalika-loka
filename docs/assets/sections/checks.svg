@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="160" viewBox="0 0 1200 160" role="img" aria-label="05 · QUALITY — Checks that actually ran"><title>05 · QUALITY — Checks that actually ran</title><style>
+.sans{font-family:-apple-system,"Segoe UI",Helvetica,Arial,sans-serif}
+.serif{font-family:Georgia,"Times New Roman",serif;font-style:italic}
+.mono{font-family:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",Menlo,monospace}
+.kn{font-family:"Noto Sans Kannada","Tunga","Nirmala UI",sans-serif}
+.rise{animation:rise .9s cubic-bezier(.22,1,.36,1) both}
+.d1{animation-delay:.1s}.d2{animation-delay:.3s}.d3{animation-delay:.5s}.d4{animation-delay:.7s}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.draw{stroke-dasharray:1600;animation:draw 2.2s cubic-bezier(.22,1,.36,1) .5s both}
+@keyframes draw{from{stroke-dashoffset:1600}to{stroke-dashoffset:0}}
+.bar{transform-box:fill-box;transform-origin:center;animation:eq 1.2s ease-in-out infinite}
+@keyframes eq{0%,100%{transform:scaleY(.3)}50%{transform:scaleY(1)}}
+.caret{animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.fb{transform-box:fill-box;transform-origin:center}
+.lb{transform-box:fill-box;transform-origin:left center}
+.ck{animation:ck 4.5s ease-out infinite}.tk{stroke-dasharray:30;animation:tk 4.5s ease-out infinite}@keyframes ck{0%{transform:scale(0)}12%,88%{transform:scale(1)}100%{transform:scale(0)}}@keyframes tk{0%,8%{stroke-dashoffset:30}22%,88%{stroke-dashoffset:0}100%{stroke-dashoffset:30}}@media (prefers-reduced-motion: reduce){*{animation:none!important}.rmh{opacity:0!important}}</style>
+<defs><radialGradient id="g" cx="88%" cy="20%" r="60%"><stop offset="0" stop-color="#e29358" stop-opacity=".30"/><stop offset="1" stop-color="#e29358" stop-opacity="0"/></radialGradient>
+<clipPath id="c"><rect width="1200" height="160" rx="24"/></clipPath></defs>
+<g clip-path="url(#c)"><rect width="1200" height="160" fill="#f4eee4"/><rect width="1200" height="160" fill="url(#g)"/>
+<g class="rise d1"><text x="56" y="50" class="mono" font-size="13" letter-spacing="3.5" fill="#b45f2b" font-weight="700">05 · QUALITY</text></g>
+<g class="rise d2"><text x="54" y="104" class="sans" font-size="46" font-weight="800" letter-spacing="-1.6" fill="#1b1511">Checks that <tspan class="serif" font-weight="400" fill="#b45f2b" letter-spacing="-.5" font-size="50">actually ran</tspan></text></g>
+<path class="draw" d="M56 130 Q74 126 92 130 Q110 134 128 130 Q146 126 164 130 Q182 134 200 130 Q218 126 236 130 Q254 134 272 130 Q290 126 308 130 Q326 134 344 130 Q362 126 380 130 Q398 134 416 130 Q434 126 452 130 Q470 134 488 130 Q506 126 524 130 Q542 134 560 130 Q572 126 585 130" fill="none" stroke="#b45f2b" stroke-width="3" stroke-linecap="round"/>
+<g transform="translate(930 22)"><circle cx="40" cy="28" r="13" fill="none" stroke="#d9c9b6" stroke-width="2"/><circle class="ck fb" style="animation-delay:0.00s" cx="40" cy="28" r="13" fill="#4f7a5a"/><path class="tk" style="animation-delay:0.00s" d="M33 28 l5 5 l9 -10" fill="none" stroke="#f4eee4" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><rect x="64" y="23" width="150" height="10" rx="5" fill="#1b1511" opacity=".16"/><circle cx="40" cy="66" r="13" fill="none" stroke="#d9c9b6" stroke-width="2"/><circle class="ck fb" style="animation-delay:0.45s" cx="40" cy="66" r="13" fill="#4f7a5a"/><path class="tk" style="animation-delay:0.45s" d="M33 66 l5 5 l9 -10" fill="none" stroke="#f4eee4" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><rect x="64" y="61" width="124" height="10" rx="5" fill="#1b1511" opacity=".16"/><circle cx="40" cy="104" r="13" fill="none" stroke="#d9c9b6" stroke-width="2"/><circle class="ck fb" style="animation-delay:0.90s" cx="40" cy="104" r="13" fill="#4f7a5a"/><path class="tk" style="animation-delay:0.90s" d="M33 104 l5 5 l9 -10" fill="none" stroke="#f4eee4" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><rect x="64" y="99" width="98" height="10" rx="5" fill="#1b1511" opacity=".16"/></g></g></svg>
