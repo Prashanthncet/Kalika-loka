@@ -101,6 +101,13 @@ export const EST_MINUTES: Record<string, number> = {
   writing: 4,
   vocabulary: 0.5,
   pronunciation: 1,
+  talk: 2,
+  placement: 8,
+  mistake_review: 1,
+  game: 2,
+  classroom: 6,
+  library: 3,
+  drill: 1,
 };
 
 /** XP rewards effort, never accuracy claims: points per completed practice action, plus a bonus per mastered lesson. */
@@ -112,6 +119,13 @@ export const XP_PER: Record<string, number> = {
   writing: 15,
   vocabulary: 3,
   pronunciation: 6,
+  talk: 12,
+  placement: 40,
+  mistake_review: 6,
+  game: 8,
+  classroom: 25,
+  library: 10,
+  drill: 5,
 };
 export const MASTERY_XP = 50;
 

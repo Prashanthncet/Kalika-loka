@@ -44,7 +44,9 @@ export default function VoicePicker() {
         <RecordVoiceOverOutlined />
       </IconButton>
       <Dialog open={open} onClose={() => setOpen(false)} fullWidth maxWidth="sm" aria-labelledby="voice-title">
-        <DialogTitle id="voice-title">Choose a voice</DialogTitle>
+        <DialogTitle id="voice-title" sx={{ fontWeight: 800, letterSpacing: "-0.03em", fontSize: 26, pb: 1 }}>
+          Choose a <em className="serif" style={{ color: "var(--mui-palette-primary-main)" }}>voice</em>
+        </DialogTitle>
         <DialogContent>
           <Stack spacing={2.5}>
             <Typography variant="body2" color="text.secondary">
@@ -57,17 +59,10 @@ export default function VoicePicker() {
             )}
             {GROUPS.map((g) => (
               <Box key={g}>
-                <Typography variant="h6" component="h3" sx={{ mb: 1 }}>
+                <Typography variant="overline" component="h3" sx={{ display: "block", mb: 1, color: "text.secondary" }}>
                   {g === "Kids" ? "Kids (higher-pitched browser voice)" : g}
                 </Typography>
-                <ToggleButtonGroup
-                  exclusive
-                  value={id}
-                  onChange={(_, v) => v && choose(v)}
-                  aria-label={`${g} voices`}
-                  color="primary"
-                  sx={{ flexWrap: "wrap", gap: 1, "& .MuiToggleButtonGroup-grouped": { border: 1, borderColor: "divider", borderRadius: "100px !important", mx: 0, px: 2 } }}
-                >
+                <ToggleButtonGroup exclusive value={id} onChange={(_, v) => v && choose(v)} aria-label={`${g} voices`} sx={{ "& .MuiToggleButtonGroup-grouped": { mx: 0, px: 2 } }}>
                   {PRESETS.filter((p) => p.group === g).map((p) => {
                     const bv = open ? pickBrowserVoice(p, "en") : undefined;
                     return (
@@ -79,13 +74,15 @@ export default function VoicePicker() {
                 </ToggleButtonGroup>
               </Box>
             ))}
-            <Typography variant="caption" color="text.secondary">
+            <Typography className="serif" sx={{ fontSize: 17, color: "text.secondary" }}>
               Selected: {presetById(id).group} · {presetById(id).label}
             </Typography>
           </Stack>
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setOpen(false)}>Done</Button>
+          <Button variant="contained" onClick={() => setOpen(false)}>
+            Done
+          </Button>
         </DialogActions>
       </Dialog>
     </>

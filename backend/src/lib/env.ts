@@ -14,6 +14,12 @@ const schema = z.object({
   // Hybrid Qwen3 tags (qwen3:4b, qwen3:8b) think before answering; set true to send think:false (Ollama API docs). Not needed for *-instruct tags.
   OLLAMA_DISABLE_THINKING: z.enum(["true", "false"]).default("false"),
   OLLAMA_NUM_CTX: z.coerce.number().int().min(1024).default(4096),
+  /** How long Ollama keeps the model in memory between requests (avoids a 10-20 s reload on CPU). */
+  OLLAMA_KEEP_ALIVE: z.string().default("30m"),
+  /** Local embedding model for the document library (ollama pull nomic-embed-text). */
+  OLLAMA_EMBED_MODEL: z.string().default("nomic-embed-text"),
+  /** Embedding model when LLM_PROVIDER=openai (any OpenAI-compatible /embeddings endpoint). */
+  LLM_EMBED_MODEL: z.string().default("text-embedding-3-small"),
   /** Empty = grammar grounding off (the LLM still corrects). Set to a self-hosted LanguageTool server to enable. */
   LANGUAGETOOL_URL: z.string().default(""),
   AI_SERVICE_URL: z.string().default("http://127.0.0.1:8000"),

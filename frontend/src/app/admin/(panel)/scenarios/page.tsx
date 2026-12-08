@@ -3,7 +3,6 @@ import { useState } from "react";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Card from "@mui/material/Card";
-import Chip from "@mui/material/Chip";
 import Dialog from "@mui/material/Dialog";
 import DialogActions from "@mui/material/DialogActions";
 import DialogContent from "@mui/material/DialogContent";
@@ -14,7 +13,7 @@ import Stack from "@mui/material/Stack";
 import Switch from "@mui/material/Switch";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
-import { Empty, ErrorRetry, LoadingBlock, PageHeader } from "@/components/ui";
+import { Empty, ErrorRetry, LoadingBlock, PageHeader, Tag } from "@/components/ui";
 import { api, ApiError, label, useApi } from "@/lib/client";
 import { LEVELS } from "@/lib/levels";
 
@@ -48,21 +47,21 @@ export default function Page() {
   return (
     <>
       <title>Scenarios · Admin</title>
-      <PageHeader title="Speaking scenarios" subtitle="The persona controls how the AI partner behaves; the opening line is the first question." action={<Button variant="contained" onClick={() => setS({ ...blank })}>New scenario</Button>} />
+      <PageHeader eyebrow="Admin · Role-play" title="Speaking" accent="scenarios." subtitle="The persona controls how the AI partner behaves; the opening line is the first question." action={<Button variant="contained" onClick={() => setS({ ...blank })}>New scenario</Button>} />
       {loading && <LoadingBlock />}
       {error && <ErrorRetry error={error} onRetry={reload} />}
       {data?.items.length === 0 && <Empty>No scenarios yet.</Empty>}
       <Stack spacing={1.5}>
         {data?.items.map((x) => (
-          <Card key={x.id} sx={{ p: 2 }}>
+          <Card key={x.id} sx={{ p: 2.5 }}>
             <Stack direction={{ xs: "column", sm: "row" }} spacing={1} sx={{ justifyContent: "space-between" }}>
               <Box sx={{ minWidth: 0 }}>
-                <Stack direction="row" spacing={1} sx={{ mb: 0.5 }}>
-                  <Chip size="small" label={label(x.level)} />
-                  {!x.published && <Chip size="small" color="warning" label="Draft" />}
+                <Stack direction="row" spacing={1} sx={{ mb: 1 }}>
+                  <Tag>{label(x.level)}</Tag>
+                  {!x.published && <Tag tone="accent">Draft</Tag>}
                 </Stack>
-                <Typography variant="h6" component="h2">{x.title}</Typography>
-                <Typography variant="body2" color="text.secondary" sx={{ overflowWrap: "anywhere" }}>Opening: {x.opening}</Typography>
+                <Typography variant="h6" component="h2" sx={{ fontWeight: 750, letterSpacing: "-0.02em" }}>{x.title}</Typography>
+                <Typography className="serif" color="text.secondary" sx={{ overflowWrap: "anywhere", fontSize: 17 }}>“{x.opening}”</Typography>
               </Box>
               <Stack direction="row" spacing={1} sx={{ alignSelf: { sm: "flex-start" } }}>
                 <Button size="small" onClick={() => setS(x)}>Edit</Button>

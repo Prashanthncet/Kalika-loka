@@ -1,21 +1,23 @@
 "use client";
 import { useState } from "react";
+import { motion } from "motion/react";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
-import Card from "@mui/material/Card";
-import Divider from "@mui/material/Divider";
 import Grid from "@mui/material/Grid";
 import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
 import ToggleButton from "@mui/material/ToggleButton";
 import ToggleButtonGroup from "@mui/material/ToggleButtonGroup";
 import Typography from "@mui/material/Typography";
+import AddRounded from "@mui/icons-material/AddRounded";
 import BookmarkBorderOutlined from "@mui/icons-material/BookmarkBorderOutlined";
 import BookmarkOutlined from "@mui/icons-material/BookmarkOutlined";
+import CheckRounded from "@mui/icons-material/CheckRounded";
 import Correction, { TutorResult, Thumbs } from "@/components/Correction";
 import ListenButton from "@/components/ListenButton";
-import { Empty, ErrorRetry, PageHeader, Spinner } from "@/components/ui";
+import { Empty, ErrorRetry, Eyebrow, PageHeader, Panel, Spinner, Tag, Thinking } from "@/components/ui";
 import { api, ApiError, useApi } from "@/lib/client";
+import { useStream } from "@/lib/stream";
 
 type Result = {
   id: string;
@@ -31,6 +33,9 @@ type Result = {
   try_prompt: string;
 };
 type History = { items: { id: string; source: string; saved: boolean; result: Result }[] };
+type TutorFinal = { degraded: boolean; result: TutorResult };
+
+const caret = { display: "inline-block", width: "2px", height: "0.95em", ml: "3px", verticalAlign: "-0.1em", bgcolor: "#e29358", animation: "kl-caret 1s steps(2) infinite", "@keyframes kl-caret": { "50%": { opacity: 0 } } } as const;
 
 function EnglishToKannada() {
   const [text, setText] = useState("");
@@ -52,22 +57,32 @@ function EnglishToKannada() {
   }
 
   return (
-    <Stack spacing={2} sx={{ maxWidth: 720 }}>
-      <TextField label="Type in English" value={text} onChange={(e) => setText(e.target.value)} multiline minRows={3} maxRows={8} slotProps={{ htmlInput: { maxLength: 500 } }} helperText={`${text.length}/500`} />
-      <Button variant="contained" size="large" onClick={go} disabled={busy || !text.trim()} sx={{ alignSelf: { xs: "stretch", sm: "flex-start" } }}>
-        Show me in Kannada
-      </Button>
-      {busy && <Spinner label="Translating…" />}
+    <Stack spacing={2.5} sx={{ maxWidth: 760 }}>
+      <Panel>
+        <Stack spacing={2}>
+          <TextField label="Type in English" value={text} onChange={(e) => setText(e.target.value)} multiline minRows={3} maxRows={8} slotProps={{ htmlInput: { maxLength: 500 } }} helperText={`${text.length}/500`} />
+          <Button variant="contained" size="large" onClick={go} disabled={busy || !text.trim()} sx={{ alignSelf: { xs: "stretch", sm: "flex-start" } }}>
+            Show me in Kannada
+          </Button>
+        </Stack>
+      </Panel>
+      {busy && <Thinking label="Translating" note="Runs on this computer; this can take a little while." />}
       {error && <ErrorRetry error={error} onRetry={go} />}
       {out && (
-        <Card sx={{ p: 2.5 }}>
-          <Typography variant="overline" color="text.secondary">Kannada</Typography>
-          <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
-            <Typography variant="h4" component="p" lang="kn" sx={{ flex: 1 }}>{out.kannada}</Typography>
-            <ListenButton text={out.kannada} lang="kn" compact label="Listen in Kannada" />
+        <Panel tone="espresso" pad={3.5}>
+          <Eyebrow color="#e29358 !important">Kannada</Eyebrow>
+          <Stack direction="row" spacing={1} sx={{ alignItems: "center", mt: 1 }}>
+            <Typography component="p" lang="kn" className="kn" sx={{ flex: 1, fontSize: { xs: 22, md: 28 }, fontWeight: 650, lineHeight: 1.45 }}>
+              {out.kannada}
+            </Typography>
+            <Box sx={{ "& .MuiIconButton-root": { color: "#f4eee4" } }}>
+              <ListenButton text={out.kannada} lang="kn" compact label="Listen in Kannada" />
+            </Box>
           </Stack>
-          <Typography variant="caption" color="text.secondary">Made with: {out.engine}. Machine translation: check important meanings with a teacher.</Typography>
-        </Card>
+          <Typography variant="caption" sx={{ display: "block", mt: 2, color: "#cdbdaa !important" }}>
+            Made with: {out.engine}. Machine translation: check important meanings with a teacher.
+          </Typography>
+        </Panel>
       )}
     </Stack>
   );
@@ -78,30 +93,30 @@ export default function Page() {
   const [text, setText] = useState("");
   const [res, setRes] = useState<Result | null>(null);
   const [saved, setSaved] = useState(false);
-  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
   const [attempt, setAttempt] = useState("");
-  const [fb, setFb] = useState<{ r: TutorResult; degraded: boolean } | null>(null);
-  const [fbBusy, setFbBusy] = useState(false);
   const [savedWords, setSavedWords] = useState<string[]>([]);
   const history = useApi<History>("/translate");
+  const tr = useStream<Result>();
+  const fb = useStream<TutorFinal>();
+
+  // While streaming, render whatever fields have arrived; the final object replaces it.
+  const view: Partial<Result> | null = res ?? (tr.streaming ? (tr.partial as Partial<Result> | null) : null);
+  const live = !res && tr.streaming;
+  const fbLive = fb.partial as Partial<TutorResult> | null;
 
   async function translate(src = text) {
-    if (!src.trim()) return;
-    setBusy(true);
+    if (!src.trim() || tr.streaming) return;
     setError(null);
     setRes(null);
-    setFb(null);
+    fb.reset();
     setAttempt("");
     setSaved(false);
     setSavedWords([]);
-    try {
-      setRes(await api<Result>("/translate", { method: "POST", json: { text: src } }));
+    const r = await tr.start("/translate/stream", { text: src });
+    if (r) {
+      setRes(r);
       void history.reload();
-    } catch (e) {
-      setError(e as ApiError);
-    } finally {
-      setBusy(false);
     }
   }
 
@@ -120,153 +135,224 @@ export default function Page() {
     setSavedWords((s) => [...s, w.word]);
   }
 
-  async function checkAttempt() {
+  function checkAttempt() {
     if (!attempt.trim()) return;
-    setFbBusy(true);
-    try {
-      const r = await api<{ degraded: boolean; result: TutorResult }>("/tutor/chat", { method: "POST", json: { mode: "correct", message: attempt } });
-      setFb({ r: r.result, degraded: r.degraded });
-    } catch (e) {
-      setError(e as ApiError);
-    } finally {
-      setFbBusy(false);
-    }
+    void fb.start("/tutor/chat/stream", { mode: "correct", message: attempt });
   }
+
+  const phrases = (view?.phrases ?? []).filter((p) => p && (p.kannada || p.english));
+  const vocab = (view?.vocabulary ?? []).filter((w) => w && w.word);
 
   return (
     <>
-      <title>Translate · English Tutor</title>
-      <PageHeader title={dir === "kn" ? "Kannada to English" : "English to Kannada"} subtitle={dir === "kn" ? "Learn how to say it, not just what it means." : "Check what an English sentence means in Kannada."} />
-      <ToggleButtonGroup exclusive value={dir} onChange={(_, v) => v && setDir(v)} color="primary" aria-label="Translation direction" sx={{ mb: 3, "& .MuiToggleButtonGroup-grouped": { border: 1, borderColor: "divider", borderRadius: "100px !important", px: 2.5 } }}>
+      <title>Translate · Kalika Loka</title>
+      <PageHeader
+        eyebrow="Translate"
+        title={dir === "kn" ? "Say it in" : "Check it in"}
+        accent={dir === "kn" ? "English." : "Kannada."}
+        subtitle={dir === "kn" ? "Learn how to say it, not just what it means." : "Check what an English sentence means in Kannada."}
+      />
+      <ToggleButtonGroup exclusive value={dir} onChange={(_, v) => v && setDir(v)} aria-label="Translation direction" sx={{ mb: 3 }}>
         <ToggleButton value="kn">ಕನ್ನಡ → English</ToggleButton>
         <ToggleButton value="en">English → ಕನ್ನಡ</ToggleButton>
       </ToggleButtonGroup>
-      {dir === "en" ? <EnglishToKannada /> : (
-      <Grid container spacing={3}>
-        <Grid size={{ xs: 12, lg: 7 }}>
-          <Stack spacing={2}>
-            <TextField
-              label="Type in Kannada"
-              value={text}
-              onChange={(e) => setText(e.target.value)}
-              multiline
-              minRows={3}
-              maxRows={8}
-              slotProps={{ htmlInput: { lang: "kn", maxLength: 500 } }}
-              helperText={`${text.length}/500`}
-            />
-            <Button variant="contained" size="large" onClick={() => translate()} disabled={busy || !text.trim()} sx={{ alignSelf: { xs: "stretch", sm: "flex-start" } }}>
-              Translate and teach me
-            </Button>
-            {busy && <Spinner label="Translating and preparing your lesson…" />}
-            {error && <ErrorRetry error={error} onRetry={() => translate()} />}
+      {dir === "en" ? (
+        <EnglishToKannada />
+      ) : (
+        <Grid container spacing={{ xs: 3, lg: 5 }}>
+          <Grid size={{ xs: 12, lg: 8 }}>
+            <Stack spacing={2.5}>
+              <Panel>
+                <Stack spacing={2}>
+                  <TextField
+                    label="Type in Kannada"
+                    value={text}
+                    onChange={(e) => setText(e.target.value)}
+                    multiline
+                    minRows={3}
+                    maxRows={8}
+                    slotProps={{ htmlInput: { lang: "kn", maxLength: 500 } }}
+                    helperText={`${text.length}/500`}
+                  />
+                  <Button variant="contained" size="large" onClick={() => translate()} disabled={tr.streaming || !text.trim()} sx={{ alignSelf: { xs: "stretch", sm: "flex-start" } }}>
+                    Translate and teach me
+                  </Button>
+                </Stack>
+              </Panel>
 
-            {res && (
-              <Stack spacing={2}>
-                <Card sx={{ p: 2.5 }}>
-                  <Stack spacing={2}>
-                    <Box>
-                      <Typography variant="overline" color="text.secondary">Natural English</Typography>
-                      <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
-                        <Typography variant="h4" component="p" sx={{ flex: 1 }}>{res.natural_english}</Typography>
-                        <ListenButton text={res.natural_english} compact label="Listen to natural English" />
-                      </Stack>
-                    </Box>
-                    <Box>
-                      <Typography variant="overline" color="text.secondary">Professional English</Typography>
-                      <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
-                        <Typography sx={{ flex: 1, fontSize: "1.125rem" }}>{res.professional_english}</Typography>
-                        <ListenButton text={res.professional_english} compact label="Listen to professional English" />
-                      </Stack>
-                    </Box>
-                    {res.literal_meaning && (
-                      <Box>
-                        <Typography variant="overline" color="text.secondary">Literal meaning</Typography>
-                        <Typography>{res.literal_meaning}</Typography>
+              {tr.streaming && !view?.natural_english && <Thinking label="Translating and preparing your lesson" note="Runs on this computer: the English appears as it is written." />}
+              {tr.error && <ErrorRetry error={tr.error} onRetry={() => translate()} />}
+              {error && <ErrorRetry error={error} />}
+
+              {view?.natural_english && (
+                <Stack spacing={2.5} component={motion.div} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}>
+                  <Panel tone="espresso" pad={3.5}>
+                    <Eyebrow color="#e29358 !important">Natural English</Eyebrow>
+                    <Stack direction="row" spacing={1} sx={{ alignItems: "flex-start", mt: 1 }}>
+                      <Typography component="p" sx={{ flex: 1, fontSize: { xs: 26, md: 34 }, fontWeight: 800, letterSpacing: "-0.035em", lineHeight: 1.12, overflowWrap: "anywhere" }}>
+                        {view.natural_english}
+                        {live && !view.professional_english && <Box component="span" aria-hidden sx={caret} />}
+                      </Typography>
+                      {res && (
+                        <Box sx={{ "& .MuiIconButton-root": { color: "#f4eee4" } }}>
+                          <ListenButton text={res.natural_english} compact label="Listen to natural English" />
+                        </Box>
+                      )}
+                    </Stack>
+                    {view.professional_english && (
+                      <Box sx={{ mt: 3, pt: 2.5, borderTop: "1px solid rgba(244,238,228,.14)" }}>
+                        <Eyebrow color="#cdbdaa !important">Professional English</Eyebrow>
+                        <Stack direction="row" spacing={1} sx={{ alignItems: "flex-start", mt: 0.5 }}>
+                          <Typography className="serif" sx={{ flex: 1, fontSize: { xs: 21, md: 24 }, lineHeight: 1.3, overflowWrap: "anywhere" }}>
+                            {view.professional_english}
+                          </Typography>
+                          {res && (
+                            <Box sx={{ "& .MuiIconButton-root": { color: "#f4eee4" } }}>
+                              <ListenButton text={res.professional_english} compact label="Listen to professional English" />
+                            </Box>
+                          )}
+                        </Stack>
                       </Box>
                     )}
-                    <Typography variant="caption" color="text.secondary">Made with: {res.engine}</Typography>
-                    <Stack direction="row" spacing={1} sx={{ alignItems: "center", flexWrap: "wrap" }} useFlexGap>
-                      <Button startIcon={saved ? <BookmarkOutlined /> : <BookmarkBorderOutlined />} onClick={toggleSave} variant="tonal">
-                        {saved ? "Saved" : "Save phrase"}
-                      </Button>
+                    {view.literal_meaning && (
+                      <Box sx={{ mt: 2.5 }}>
+                        <Eyebrow color="#cdbdaa !important">Literal meaning</Eyebrow>
+                        <Typography sx={{ mt: 0.5, color: "#e9dfd2 !important" }}>{view.literal_meaning}</Typography>
+                      </Box>
+                    )}
+                  </Panel>
+
+                  {res && (
+                    <Stack direction="row" spacing={1.5} useFlexGap sx={{ alignItems: "center", flexWrap: "wrap", justifyContent: "space-between" }}>
+                      <Stack direction="row" spacing={1} useFlexGap sx={{ alignItems: "center", flexWrap: "wrap" }}>
+                        <Button startIcon={saved ? <BookmarkOutlined /> : <BookmarkBorderOutlined />} onClick={toggleSave} variant="tonal">
+                          {saved ? "Saved" : "Save phrase"}
+                        </Button>
+                        <Typography variant="caption" color="text.disabled">
+                          Made with: {res.engine}
+                        </Typography>
+                      </Stack>
                       <Thumbs kind="translate" refId={res.id} />
                     </Stack>
-                  </Stack>
-                </Card>
+                  )}
 
-                {res.phrases.length > 0 && (
-                  <Card sx={{ p: 2.5 }}>
-                    <Typography variant="h5" component="h2" gutterBottom>Phrase by phrase</Typography>
-                    <Stack divider={<Divider />} spacing={1}>
-                      {res.phrases.map((p, i) => (
-                        <Stack key={i} direction={{ xs: "column", sm: "row" }} spacing={{ xs: 0, sm: 2 }} sx={{ py: 0.5 }}>
-                          <Typography lang="kn" sx={{ flex: 1 }}>{p.kannada}</Typography>
-                          <Typography sx={{ flex: 1, fontWeight: 500 }}>{p.english}</Typography>
-                        </Stack>
-                      ))}
-                    </Stack>
-                  </Card>
-                )}
+                  {phrases.length > 0 && (
+                    <Panel>
+                      <Eyebrow>Phrase by phrase</Eyebrow>
+                      <Box sx={{ mt: 1.5, borderTop: 1, borderColor: "text.primary" }}>
+                        {phrases.map((p, i) => (
+                          <Stack key={i} direction={{ xs: "column", sm: "row" }} spacing={{ xs: 0.25, sm: 2 }} sx={{ py: 1.25, borderBottom: 1, borderColor: "divider" }}>
+                            <Typography lang="kn" className="kn" sx={{ flex: 1, color: "text.secondary" }}>
+                              {p.kannada}
+                            </Typography>
+                            <Typography sx={{ flex: 1, fontWeight: 600 }}>{p.english}</Typography>
+                          </Stack>
+                        ))}
+                      </Box>
+                    </Panel>
+                  )}
 
-                {res.vocabulary.length > 0 && (
-                  <Card sx={{ p: 2.5 }}>
-                    <Typography variant="h5" component="h2" gutterBottom>Key words</Typography>
-                    <Stack spacing={1.5}>
-                      {res.vocabulary.map((w) => (
-                        <Stack key={w.word} direction="row" spacing={2} sx={{ alignItems: "center", justifyContent: "space-between" }}>
-                          <Box sx={{ minWidth: 0 }}>
-                            <Typography sx={{ fontWeight: 600 }}>{w.word}</Typography>
-                            <Typography variant="body2" color="text.secondary">{w.meaning} <span lang="kn">{w.kannada && `· ${w.kannada}`}</span></Typography>
-                          </Box>
-                          <Button size="small" variant="outlined" disabled={savedWords.includes(w.word)} onClick={() => saveWord(w)}>
-                            {savedWords.includes(w.word) ? "Saved" : "Save"}
-                          </Button>
-                        </Stack>
-                      ))}
-                    </Stack>
-                  </Card>
-                )}
+                  {vocab.length > 0 && (
+                    <Panel>
+                      <Eyebrow>Key words</Eyebrow>
+                      <Grid container spacing={1.5} sx={{ mt: 0.5 }}>
+                        {vocab.map((w) => (
+                          <Grid key={w.word} size={{ xs: 12, sm: 6 }}>
+                            <Stack direction="row" spacing={1.5} sx={{ alignItems: "center", justifyContent: "space-between", p: 1.5, borderRadius: "14px", bgcolor: "surfaceContainer", height: "100%" }}>
+                              <Box sx={{ minWidth: 0 }}>
+                                <Typography sx={{ fontWeight: 750, letterSpacing: "-0.01em" }}>{w.word}</Typography>
+                                <Typography variant="body2" color="text.secondary">
+                                  {w.meaning}{" "}
+                                  {w.kannada && (
+                                    <span lang="kn" className="kn">
+                                      · {w.kannada}
+                                    </span>
+                                  )}
+                                </Typography>
+                              </Box>
+                              {res && (
+                                <Button size="small" variant="outlined" disabled={savedWords.includes(w.word)} onClick={() => saveWord(w)} startIcon={savedWords.includes(w.word) ? <CheckRounded /> : <AddRounded />} sx={{ flexShrink: 0 }}>
+                                  {savedWords.includes(w.word) ? "Saved" : "Save"}
+                                </Button>
+                              )}
+                            </Stack>
+                          </Grid>
+                        ))}
+                      </Grid>
+                    </Panel>
+                  )}
 
-                {res.grammar_note && (
-                  <Card sx={{ p: 2.5, bgcolor: "tertiaryContainer.main", color: "tertiaryContainer.contrastText" }}>
-                    <Typography variant="h6" component="h2">Grammar note</Typography>
-                    <Typography>{res.grammar_note}</Typography>
-                  </Card>
-                )}
+                  {view.grammar_note && (
+                    <Panel sx={{ bgcolor: "sage.soft", borderColor: "transparent" }}>
+                      <Eyebrow color="sage.main">Grammar note</Eyebrow>
+                      <Typography sx={{ mt: 0.75 }}>{view.grammar_note}</Typography>
+                    </Panel>
+                  )}
 
-                <Card sx={{ p: 2.5 }}>
-                  <Stack spacing={1.5}>
-                    <Typography variant="h5" component="h2">Now try in English</Typography>
-                    <Typography color="text.secondary">{res.try_prompt}</Typography>
-                    <TextField label="Your English sentence" value={attempt} onChange={(e) => setAttempt(e.target.value)} multiline maxRows={4} />
-                    <Button variant="contained" onClick={checkAttempt} disabled={fbBusy || !attempt.trim()} sx={{ alignSelf: { xs: "stretch", sm: "flex-start" } }}>
-                      Check my sentence
-                    </Button>
-                    {fbBusy && <Spinner label="Checking…" />}
-                    {fb && <Correction r={fb.r} degraded={fb.degraded} />}
-                  </Stack>
-                </Card>
+                  {res && (
+                    <Panel>
+                      <Stack spacing={1.75}>
+                        <Box>
+                          <Eyebrow>Your turn</Eyebrow>
+                          <Typography variant="h4" component="h2" sx={{ mt: 0.5 }}>
+                            Now try in <em className="serif" style={{ color: "var(--mui-palette-primary-main)" }}>English</em>
+                          </Typography>
+                          <Typography color="text.secondary" sx={{ mt: 0.5 }}>
+                            {res.try_prompt}
+                          </Typography>
+                        </Box>
+                        <TextField label="Your English sentence" value={attempt} onChange={(e) => setAttempt(e.target.value)} multiline maxRows={4} />
+                        <Button variant="contained" onClick={checkAttempt} disabled={fb.streaming || !attempt.trim()} sx={{ alignSelf: { xs: "stretch", sm: "flex-start" } }}>
+                          Check my sentence
+                        </Button>
+                        {fb.streaming && (fbLive?.reply ? <Typography color="text.secondary">{fbLive.reply}</Typography> : <Thinking label="Checking" />)}
+                        {fb.error && <ErrorRetry error={fb.error} onRetry={checkAttempt} />}
+                        {fb.data && <Correction r={fb.data.result} degraded={fb.data.degraded} />}
+                      </Stack>
+                    </Panel>
+                  )}
+                </Stack>
+              )}
+            </Stack>
+          </Grid>
+
+          <Grid size={{ xs: 12, lg: 4 }}>
+            <Panel pad={2.5}>
+              <Stack direction="row" sx={{ alignItems: "center", justifyContent: "space-between", mb: 1 }}>
+                <Eyebrow color="text.secondary">Your history</Eyebrow>
+                {history.data && history.data.items.some((h) => h.saved) && <Tag tone="sage">{history.data.items.filter((h) => h.saved).length} saved</Tag>}
               </Stack>
-            )}
-          </Stack>
+              {history.loading && !history.data && <Spinner label="Loading" />}
+              {history.error && <ErrorRetry error={history.error} onRetry={history.reload} />}
+              {history.data?.items.length === 0 && <Empty>Your translations will appear here.</Empty>}
+              <Box>
+                {history.data?.items.slice(0, 15).map((h) => (
+                  <Box
+                    key={h.id}
+                    component="button"
+                    type="button"
+                    onClick={() => {
+                      tr.reset();
+                      fb.reset();
+                      setText(h.source);
+                      setRes({ ...h.result, id: h.id, source: h.source });
+                      setSaved(h.saved);
+                    }}
+                    sx={{ display: "block", width: "100%", textAlign: "left", font: "inherit", color: "inherit", bgcolor: "transparent", border: 0, borderBottom: 1, borderColor: "divider", py: 1.25, px: 0, cursor: "pointer", minHeight: 44, "&:hover .h-en": { color: "primary.main" } }}
+                  >
+                    <Typography lang="kn" className="kn" noWrap sx={{ fontSize: 15 }}>
+                      {h.saved && <BookmarkOutlined sx={{ fontSize: 14, mr: 0.5, verticalAlign: "-2px", color: "primary.main" }} />}
+                      {h.source}
+                    </Typography>
+                    <Typography className="h-en" variant="body2" color="text.secondary" noWrap sx={{ transition: "color 160ms" }}>
+                      {h.result?.natural_english}
+                    </Typography>
+                  </Box>
+                ))}
+              </Box>
+            </Panel>
+          </Grid>
         </Grid>
-
-        <Grid size={{ xs: 12, lg: 5 }}>
-          <Typography variant="h5" component="h2" sx={{ mb: 1.5 }}>Your history</Typography>
-          {history.data?.items.length === 0 && <Empty>Your translations will appear here.</Empty>}
-          <Stack spacing={1}>
-            {history.data?.items.slice(0, 15).map((h) => (
-              <Card key={h.id} sx={{ p: 1.5 }}>
-                <Button fullWidth onClick={() => { setText(h.source); setRes({ ...h.result, id: h.id, source: h.source }); setSaved(h.saved); setFb(null); }} sx={{ justifyContent: "flex-start", textAlign: "left", borderRadius: 2, display: "block" }}>
-                  <Typography lang="kn" noWrap>{h.source}</Typography>
-                  <Typography variant="body2" color="text.secondary" noWrap>{h.result?.natural_english}</Typography>
-                </Button>
-              </Card>
-            ))}
-          </Stack>
-        </Grid>
-      </Grid>
       )}
     </>
   );

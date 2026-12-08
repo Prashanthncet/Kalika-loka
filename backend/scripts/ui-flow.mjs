@@ -51,7 +51,7 @@ while (steps++ < 12) {
 }
 ok("quiz flow reaches the summary", await page.getByText("Nice work!").isVisible());
 
-for (const [path, text] of [["/tutor", "Correct my sentence"], ["/translate", "Translate and teach me"], ["/speak", "Introduce yourself"], ["/pronounce", "Listen"], ["/write", "Get feedback"], ["/vocabulary", "Daily 5"], ["/progress", "This week"], ["/profile", "Privacy and data"]]) {
+for (const [path, text] of [["/tutor", "Correct my sentence"], ["/translate", "Translate and teach me"], ["/speak", "Introduce yourself"], ["/pronounce", "Listen"], ["/write", "Quick feedback"], ["/vocabulary", "Daily 5"], ["/progress", "This week"], ["/profile", "Privacy and data"]]) {
   await page.goto(FRONT + path);
   const seen = await page.getByText(text, { exact: false }).first().waitFor({ timeout: 10000 }).then(() => true, () => false);
   ok(`${path} renders`, seen);
@@ -66,9 +66,9 @@ ok("tutor shows a clear error or a correction (and page survives)", shown);
 
 // Vocabulary: save a word from Daily 5
 await page.goto(FRONT + "/vocabulary");
-await page.getByRole("button", { name: "Save to my words" }).first().click();
-await page.getByRole("tab", { name: /My words/ }).click();
-ok("saved word appears in My words", await page.getByRole("button", { name: /^Delete / }).first().waitFor({ timeout: 8000 }).then(() => true, () => false));
+await page.getByRole("tab", { name: /^Words/ }).click();
+await page.getByRole("button", { name: "Save to my deck" }).first().click();
+ok("saved word appears in My deck", await page.getByRole("button", { name: /^Delete / }).first().waitFor({ timeout: 8000 }).then(() => true, () => false));
 
 // Guest identity persists across reloads and the account menu has no sign-out
 await page.reload();

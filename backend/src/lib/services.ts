@@ -10,7 +10,17 @@ export async function logActivity(userId: Types.ObjectId, type: string, detail?:
 
 export async function recordMistakes(userId: Types.ObjectId, issues: Issue[], source: string) {
   if (!issues.length) return;
-  await Mistake.insertMany(issues.map((i) => ({ userId, category: i.category.toLowerCase().replace(/\s+/g, "_"), source })));
+  await Mistake.insertMany(
+    issues.map((i) => ({
+      userId,
+      category: i.category.toLowerCase().replace(/\s+/g, "_"),
+      source,
+      original: (i.span ?? "").slice(0, 400),
+      corrected: (i.replacement ?? "").slice(0, 400),
+      explanation: (i.explanation_simple ?? "").slice(0, 600),
+      example: (i.example ?? "").slice(0, 300),
+    })),
+  );
 }
 
 export async function getFlags(): Promise<Record<Flag, boolean>> {

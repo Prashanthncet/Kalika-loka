@@ -1,24 +1,23 @@
 "use client";
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import { motion } from "motion/react";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
-import Card from "@mui/material/Card";
-import CardActionArea from "@mui/material/CardActionArea";
-import Chip from "@mui/material/Chip";
 import Grid from "@mui/material/Grid";
 import LinearProgress from "@mui/material/LinearProgress";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
-import ChatOutlined from "@mui/icons-material/ChatOutlined";
-import EditNoteOutlined from "@mui/icons-material/EditNoteOutlined";
+import ArrowForwardRounded from "@mui/icons-material/ArrowForwardRounded";
+import FactCheckOutlined from "@mui/icons-material/FactCheckOutlined";
 import LocalFireDepartmentOutlined from "@mui/icons-material/LocalFireDepartmentOutlined";
 import LockOutlined from "@mui/icons-material/LockOutlined";
-import MicNoneOutlined from "@mui/icons-material/MicNoneOutlined";
-import TranslateOutlined from "@mui/icons-material/TranslateOutlined";
+import RouteOutlined from "@mui/icons-material/RouteOutlined";
+import StyleOutlined from "@mui/icons-material/StyleOutlined";
 import WorkspacePremiumOutlined from "@mui/icons-material/WorkspacePremiumOutlined";
-import { CountUp, Lift, ProgressRing, Reveal } from "@/components/motion";
-import { ErrorRetry, LoadingBlock } from "@/components/ui";
+import { CountUp, ProgressRing, Reveal } from "@/components/motion";
+import { nav } from "@/components/nav";
+import { ErrorRetry, Eyebrow, FeatureTile, LoadingBlock, Panel, Tag, Title } from "@/components/ui";
 import { label, useApi } from "@/lib/client";
 
 type Today = {
@@ -37,178 +36,262 @@ type Today = {
   recommendedLesson: { slug: string; title: string; topic: string; level: string; minutes: number } | null;
   vocabDue: number;
 };
+type Me = { supportLanguage: "kn" | "en" };
 
-const quick = [
-  { href: "/speak", label: "Speak", icon: MicNoneOutlined, hint: "Practise a conversation" },
-  { href: "/tutor", label: "Ask Tutor", icon: ChatOutlined, hint: "Get a correction or explanation" },
-  { href: "/translate", label: "Translate", icon: TranslateOutlined, hint: "ಕನ್ನಡ ↔ English" },
-  { href: "/write", label: "Write", icon: EditNoteOutlined, hint: "Improve a paragraph" },
-];
+/** Order of the hub tiles; icons and one-liners come from nav.ts so they stay in step with the menu. */
+const HUB = ["/talk", "/path", "/classroom", "/library", "/games", "/mistakes", "/speak", "/pronounce", "/write", "/vocabulary", "/translate", "/tutor"];
+const tiles = HUB.map((h) => nav.find((n) => n.href === h)).filter((n): n is (typeof nav)[number] => !!n);
 
-const greeting = () => {
+function daypart() {
   const h = new Date().getHours();
-  return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
-};
+  if (h < 12) return { en: "Good morning", kn: "ಶುಭೋದಯ" };
+  if (h < 17) return { en: "Good afternoon", kn: "ಶುಭ ಮಧ್ಯಾಹ್ನ" };
+  return { en: "Good evening", kn: "ಶುಭ ಸಂಜೆ" };
+}
+
+/** Fetch a JSON endpoint another feature owns; any failure (404, 503, odd shape) just hides the widget. */
+async function soft(path: string): Promise<Record<string, unknown> | null> {
+  try {
+    const r = await fetch(`/api/v1${path}`, { cache: "no-store" });
+    if (!r.ok) return null;
+    const j = await r.json();
+    return j && typeof j === "object" ? (j as Record<string, unknown>) : null;
+  } catch {
+    return null;
+  }
+}
+const num = (...v: unknown[]) => v.find((x): x is number => typeof x === "number" && Number.isFinite(x));
+const str = (...v: unknown[]) => v.find((x): x is string => typeof x === "string" && x.length > 0 && x.length <= 14);
+const obj = (v: unknown) => (v && typeof v === "object" ? (v as Record<string, unknown>) : {});
+
+function useExtras() {
+  const [extras, setExtras] = useState<{ due?: number; cefr?: string }>({});
+  useEffect(() => {
+    let live = true;
+    void Promise.all([soft("/mistakes?due=1"), soft("/path")]).then(([m, p]) => {
+      if (!live) return;
+      const due = m ? num(m.due, m.dueCount, m.count, m.total, Array.isArray(m.items) ? m.items.length : undefined) : undefined;
+      const cefr = p ? str(p.cefr, p.level, obj(p.placement).cefr, obj(p.placement).level, obj(p.plan).cefr) : undefined;
+      setExtras({ due, cefr });
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
+  return extras;
+}
 
 export default function Page() {
   const { data, error, loading, reload } = useApi<Today>("/learning/today");
-  const pct = data ? Math.min(100, Math.round((data.estMinutesToday / data.dailyTargetMinutes) * 100)) : 0;
-  const first = data && data.name !== "Learner" ? `, ${data.name.split(" ")[0]}` : "";
+  const me = useApi<Me>("/me");
+  const extras = useExtras();
+  const [part] = useState(daypart);
+  const [today] = useState(() => new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" }));
+  const pct = data ? Math.min(100, Math.round((data.estMinutesToday / Math.max(1, data.dailyTargetMinutes)) * 100)) : 0;
+  const first = data && data.name !== "Learner" ? data.name.split(" ")[0] : "";
+  const kn = me.data?.supportLanguage === "kn";
+
   return (
     <>
-      <title>Dashboard · English Tutor</title>
+      <title>Home · Kalika Loka</title>
       {loading && <LoadingBlock />}
       {error && <ErrorRetry error={error} onRetry={reload} />}
       {data && (
-        <Stack spacing={3}>
-          <Reveal>
-            <Typography variant="h2" component="h1">
-              {greeting()}
-              {first} 👋
+        <Stack spacing={{ xs: 4.5, md: 7 }}>
+          {/* Greeting */}
+          <Box component={motion.div} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }} sx={{ mt: { xs: 1, md: 1.5 } }}>
+            <Eyebrow>{today}</Eyebrow>
+            <Title variant="h1" component="h1" accent={first ? `${first}.` : "friend."} sx={{ mt: 1.25, overflowWrap: "anywhere" }}>
+              {part.en},
+            </Title>
+            {kn && (
+              <Typography lang="kn" className="kn" sx={{ mt: 1.75, fontSize: { xs: 17, md: 19 }, color: "text.secondary" }}>
+                {part.kn}! ಇಂದು ಸ್ವಲ್ಪ ಇಂಗ್ಲಿಷ್ ಅಭ್ಯಾಸ ಮಾಡೋಣ.
+              </Typography>
+            )}
+            <Typography color="text.secondary" sx={{ mt: kn ? 0.5 : 1.75, maxWidth: 560, fontSize: { xs: 15, md: 17 } }}>
+              Short, regular practice works best. Here is today.
             </Typography>
-            <Typography color="text.secondary">Short, regular practice works best. Here is today.</Typography>
-          </Reveal>
+            {(extras.cefr || (extras.due ?? 0) > 0 || data.vocabDue > 0) && (
+              <Stack direction="row" useFlexGap spacing={1} sx={{ mt: 2.5, flexWrap: "wrap" }}>
+                {extras.cefr && (
+                  <Box component={Link} href="/path" sx={{ textDecoration: "none" }}>
+                    <Tag tone="ink">
+                      <RouteOutlined sx={{ fontSize: 15 }} /> Your level: {extras.cefr}
+                    </Tag>
+                  </Box>
+                )}
+                {(extras.due ?? 0) > 0 && (
+                  <Box component={Link} href="/mistakes" sx={{ textDecoration: "none" }}>
+                    <Tag tone="accent">
+                      <FactCheckOutlined sx={{ fontSize: 15 }} /> {extras.due} mistake{extras.due === 1 ? "" : "s"} due for review
+                    </Tag>
+                  </Box>
+                )}
+                {data.vocabDue > 0 && (
+                  <Box component={Link} href="/vocabulary" sx={{ textDecoration: "none" }}>
+                    <Tag tone="sage">
+                      <StyleOutlined sx={{ fontSize: 15 }} /> {data.vocabDue} word{data.vocabDue === 1 ? "" : "s"} to review
+                    </Tag>
+                  </Box>
+                )}
+              </Stack>
+            )}
+          </Box>
 
-          <Grid container spacing={2}>
+          {/* Continue + today */}
+          <Grid container spacing={2.5}>
             <Grid size={{ xs: 12, md: 7 }}>
               <Reveal index={1}>
-                <Card sx={{ p: 3, height: "100%", bgcolor: "primaryContainer.main", color: "primaryContainer.contrastText", position: "relative", overflow: "hidden" }}>
-                  <Box aria-hidden sx={{ position: "absolute", right: -40, top: -40, width: 180, height: 180, borderRadius: "50%", bgcolor: "primary.main", opacity: 0.12 }} />
-                  <Typography variant="overline">Continue learning</Typography>
+                <Panel tone="espresso" pad={4} sx={{ height: "100%", minHeight: { md: 320 }, display: "flex", flexDirection: "column" }}>
+                  <Box aria-hidden sx={{ position: "absolute", right: { xs: -90, md: -50 }, bottom: { xs: -120, md: -120 }, width: 300, height: 300, borderRadius: "50%", border: "1px solid rgba(244,238,228,.12)" }} />
+                  <Box aria-hidden className="serif" sx={{ position: "absolute", right: { xs: 8, md: 36 }, bottom: { xs: -48, md: -70 }, fontSize: { xs: 170, md: 250 }, lineHeight: 1, color: "rgba(226,147,88,.16) !important", userSelect: "none" }}>
+                    Aa
+                  </Box>
+                  <Eyebrow color="#e29358 !important">Continue learning</Eyebrow>
                   {data.recommendedLesson ? (
-                    <Stack spacing={2} sx={{ mt: 1, position: "relative" }}>
-                      <Typography variant="h3" component="h2">
+                    <Stack spacing={1.5} sx={{ mt: 1.5, position: "relative", flex: 1 }}>
+                      <Typography component="h2" sx={{ fontSize: { xs: 34, md: 46 }, fontWeight: 800, letterSpacing: "-0.045em", lineHeight: 1 }}>
                         {data.recommendedLesson.title}
                       </Typography>
-                      <Stack direction="row" spacing={1}>
-                        <Chip size="small" label={label(data.recommendedLesson.level)} />
-                        <Chip size="small" label={`${data.recommendedLesson.minutes} min`} />
-                      </Stack>
-                      <Button component={Link} href={`/learn/${data.recommendedLesson.slug}`} variant="contained" size="large" sx={{ alignSelf: { xs: "stretch", sm: "flex-start" } }}>
+                      <Typography className="serif" sx={{ fontSize: { xs: 19, md: 22 }, color: "#cdbdaa !important" }}>
+                        {label(data.recommendedLesson.level)} · {data.recommendedLesson.topic} · about {data.recommendedLesson.minutes} min
+                      </Typography>
+                      <Box sx={{ flex: 1, minHeight: 20 }} />
+                      <Button component={Link} href={`/learn/${data.recommendedLesson.slug}`} variant="contained" size="large" endIcon={<ArrowForwardRounded />} sx={{ alignSelf: { xs: "stretch", sm: "flex-start" } }}>
                         Start lesson
                       </Button>
                     </Stack>
                   ) : (
-                    <Typography variant="h4" component="h2" sx={{ mt: 1 }}>
-                      You have mastered every available lesson. New ones are coming.
-                    </Typography>
+                    <Stack spacing={2} sx={{ mt: 1.5, position: "relative" }}>
+                      <Typography component="h2" sx={{ fontSize: { xs: 28, md: 38 }, fontWeight: 800, letterSpacing: "-0.04em", lineHeight: 1.05 }}>
+                        Every lesson{" "}
+                        <Box component="span" className="serif" sx={{ color: "#e29358 !important" }}>
+                          mastered.
+                        </Box>
+                      </Typography>
+                      <Typography sx={{ color: "#cdbdaa !important" }}>New ones are coming. Meanwhile, keep talking and writing.</Typography>
+                      <Button component={Link} href="/talk" variant="contained" endIcon={<ArrowForwardRounded />} sx={{ alignSelf: "flex-start" }}>
+                        Start a conversation
+                      </Button>
+                    </Stack>
                   )}
-                </Card>
+                </Panel>
               </Reveal>
             </Grid>
 
             <Grid size={{ xs: 12, md: 5 }}>
               <Reveal index={2}>
-                <Card sx={{ p: 3, height: "100%" }}>
-                  <Stack direction="row" spacing={3} sx={{ alignItems: "center" }}>
-                    <ProgressRing value={pct} label="Daily goal">
+                <Panel sx={{ height: "100%" }}>
+                  <Eyebrow color="text.secondary">Today</Eyebrow>
+                  <Stack direction="row" spacing={{ xs: 2.5, sm: 3 }} sx={{ alignItems: "center", mt: 2 }}>
+                    <ProgressRing value={pct} size={112} stroke={9} label="Daily goal">
                       <Box>
-                        <Typography variant="h4" component="p">
+                        <Typography sx={{ fontSize: 27, fontWeight: 800, letterSpacing: "-0.05em", lineHeight: 1 }}>
                           <CountUp value={pct} />%
                         </Typography>
-                        <Typography variant="caption" color="text.secondary">
-                          of today
+                        <Typography className="serif" sx={{ fontSize: 14, color: "text.secondary" }}>
+                          of goal
                         </Typography>
                       </Box>
                     </ProgressRing>
-                    <Stack spacing={1.25} sx={{ minWidth: 0 }}>
-                      <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
-                        <motion.span animate={data.streak ? { scale: [1, 1.18, 1] } : undefined} transition={{ repeat: Infinity, duration: 1.6 }} style={{ display: "inline-flex" }}>
-                          <LocalFireDepartmentOutlined color={data.streak ? "warning" : "disabled"} />
+                    <Stack spacing={0.5} sx={{ minWidth: 0 }}>
+                      <Stack direction="row" spacing={0.75} sx={{ alignItems: "center" }}>
+                        <motion.span animate={data.streak ? { scale: [1, 1.15, 1] } : undefined} transition={{ repeat: Infinity, duration: 1.8 }} style={{ display: "inline-flex" }}>
+                          <LocalFireDepartmentOutlined sx={{ color: data.streak ? "primary.main" : "text.disabled" }} />
                         </motion.span>
-                        <Typography variant="h5" component="p">
-                          {data.streak} day{data.streak === 1 ? "" : "s"}
+                        <Typography sx={{ fontWeight: 750, fontSize: 19, letterSpacing: "-0.02em" }}>
+                          {data.streak}-day streak
                         </Typography>
                       </Stack>
                       <Typography variant="body2" color="text.secondary">
-                        About {data.estMinutesToday} of {data.dailyTargetMinutes} min (estimate)
+                        About {data.estMinutesToday} of {data.dailyTargetMinutes} min today (estimate)
                       </Typography>
                       <Typography variant="body2" color="text.secondary">
                         {data.activitiesThisWeek} activities this week
                       </Typography>
                     </Stack>
                   </Stack>
-                  {data.vocabDue > 0 && (
-                    <Button component={Link} href="/vocabulary" variant="tonal" sx={{ mt: 2 }} fullWidth>
-                      Review {data.vocabDue} word{data.vocabDue === 1 ? "" : "s"}
-                    </Button>
-                  )}
-                </Card>
+
+                  <Box sx={{ mt: 3, pt: 2.5, borderTop: 1, borderColor: "divider" }}>
+                    <Stack direction="row" spacing={1} sx={{ justifyContent: "space-between", alignItems: "baseline", mb: 1 }}>
+                      <Typography sx={{ fontWeight: 750, letterSpacing: "-0.02em" }}>
+                        Level <CountUp value={data.level} />
+                      </Typography>
+                      <Typography variant="body2" color="text.secondary">
+                        {data.xp} XP · {data.toNext} to level {data.level + 1}
+                      </Typography>
+                    </Stack>
+                    <LinearProgress variant="determinate" value={Math.round((data.intoLevel / Math.max(1, data.levelSize)) * 100)} aria-label="Progress to next level" sx={{ "& .MuiLinearProgress-bar": { transition: "transform 1s cubic-bezier(0.22,1,0.36,1)" } }} />
+                    <Typography variant="caption" color="text.disabled" sx={{ display: "block", mt: 1 }}>
+                      {data.masteredLessons} lesson{data.masteredLessons === 1 ? "" : "s"} mastered · XP comes from practice you complete, not from guesses about accuracy.
+                    </Typography>
+                  </Box>
+                </Panel>
               </Reveal>
             </Grid>
           </Grid>
 
-          <Reveal index={3}>
-            <Card sx={{ p: 3 }}>
-              <Stack direction="row" spacing={2} sx={{ alignItems: "center", mb: 1.5 }}>
-                <Box sx={{ width: 56, height: 56, borderRadius: "50%", bgcolor: "tertiaryContainer.main", color: "tertiaryContainer.contrastText", display: "grid", placeItems: "center", flexShrink: 0 }}>
-                  <Typography variant="h4" component="p">
-                    <CountUp value={data.level} />
-                  </Typography>
-                </Box>
-                <Box sx={{ flex: 1, minWidth: 0 }}>
-                  <Typography variant="h5" component="h2">
-                    Level {data.level}
-                  </Typography>
-                  <Typography variant="body2" color="text.secondary">
-                    {data.xp} XP · {data.toNext} XP to level {data.level + 1} · {data.masteredLessons} lesson{data.masteredLessons === 1 ? "" : "s"} mastered
-                  </Typography>
-                </Box>
-              </Stack>
-              <LinearProgress variant="determinate" value={Math.round((data.intoLevel / data.levelSize) * 100)} aria-label="Progress to next level" sx={{ height: 10, borderRadius: 5, "& .MuiLinearProgress-bar": { transition: "transform 1s cubic-bezier(0.2,0,0,1)" } }} />
-              <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: 1 }}>
-                XP comes from practice you complete, not from guesses about accuracy.
-              </Typography>
-            </Card>
-          </Reveal>
-
-          <Grid container spacing={2}>
-            {quick.map((q, i) => (
-              <Grid key={q.href} size={{ xs: 12, sm: 6, lg: 3 }}>
-                <Reveal index={4 + i}>
-                  <Lift>
-                    <Card sx={{ height: "100%" }}>
-                      <CardActionArea component={Link} href={q.href} sx={{ p: 2.5, minHeight: 96, height: "100%" }}>
-                        <Stack direction="row" spacing={2} sx={{ alignItems: "center" }}>
-                          <q.icon color="primary" fontSize="large" />
-                          <Box>
-                            <Typography variant="h5" component="h3">
-                              {q.label}
-                            </Typography>
-                            <Typography variant="body2" color="text.secondary">
-                              {q.hint}
-                            </Typography>
-                          </Box>
-                        </Stack>
-                      </CardActionArea>
-                    </Card>
-                  </Lift>
-                </Reveal>
-              </Grid>
-            ))}
-          </Grid>
-
+          {/* Hub */}
           <Box>
-            <Typography variant="h5" component="h2" sx={{ mb: 1.5 }}>
-              Badges
-            </Typography>
-            <Grid container spacing={1.5}>
-              {data.badges.map((b, i) => (
-                <Grid key={b.id} size={{ xs: 6, sm: 4, md: 3 }}>
-                  <Reveal index={i} y={10}>
-                    <Card sx={{ p: 2, height: "100%", textAlign: "center", opacity: b.earned ? 1 : 0.7, bgcolor: b.earned ? "secondaryContainer.main" : undefined, color: b.earned ? "secondaryContainer.contrastText" : undefined }}>
-                      <motion.div initial={b.earned ? { rotate: -20, scale: 0.6 } : false} animate={{ rotate: 0, scale: 1 }} transition={{ type: "spring", stiffness: 300, damping: 12, delay: 0.3 + i * 0.05 }}>
-                        {b.earned ? <WorkspacePremiumOutlined color="primary" fontSize="large" /> : <LockOutlined color="disabled" fontSize="large" />}
-                      </motion.div>
-                      <Typography sx={{ fontWeight: 600 }}>{b.title}</Typography>
-                      <Typography variant="caption" color={b.earned ? "inherit" : "text.secondary"}>
-                        {b.earned ? "Earned" : `${b.have}/${b.need} · ${b.hint}`}
-                      </Typography>
-                    </Card>
-                  </Reveal>
+            <Eyebrow>Everything in one place</Eyebrow>
+            <Title variant="h3" component="h2" accent="next?" sx={{ mt: 0.75, mb: 2.5 }}>
+              What would you like to do
+            </Title>
+            <Grid container spacing={{ xs: 1.25, sm: 2 }}>
+              {tiles.map((t, i) => (
+                <Grid key={t.href} size={{ xs: 6, md: 4, lg: 3 }}>
+                  <FeatureTile href={t.href} icon={<t.icon />} title={t.label} text={t.hint} tone={i === 0 ? "espresso" : "paper"} index={i} />
                 </Grid>
               ))}
             </Grid>
+          </Box>
+
+          {/* Badges */}
+          <Box>
+            <Eyebrow>Milestones</Eyebrow>
+            <Title variant="h3" component="h2" accent="badges" sx={{ mt: 0.75, mb: 2.5 }}>
+              Your
+            </Title>
+            <Box sx={{ borderTop: 1, borderColor: "text.primary", display: "grid", gridTemplateColumns: { xs: "1fr 1fr", sm: "repeat(3, 1fr)", lg: "repeat(4, 1fr)" } }}>
+              {data.badges.map((b, i) => (
+                <Box
+                  key={b.id}
+                  component={motion.div}
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.4, delay: 0.3 + i * 0.03 }}
+                  sx={{
+                    py: 2.25,
+                    pr: 1.5,
+                    pl: { xs: i % 2 ? 1.5 : 0, sm: i % 3 ? 1.5 : 0, lg: i % 4 ? 1.5 : 0 },
+                    borderBottom: "1px solid",
+                    borderBottomColor: "divider",
+                    borderLeft: { xs: i % 2 ? "1px solid" : "none", sm: i % 3 ? "1px solid" : "none", lg: i % 4 ? "1px solid" : "none" },
+                    borderLeftColor: "divider",
+                    minWidth: 0,
+                  }}
+                >
+                  <Stack direction="row" spacing={1} sx={{ alignItems: "center", minWidth: 0 }}>
+                    {b.earned ? <WorkspacePremiumOutlined sx={{ color: "primary.main", fontSize: 20 }} /> : <LockOutlined sx={{ color: "text.disabled", fontSize: 17 }} />}
+                    <Typography sx={{ fontWeight: 700, fontSize: 15, letterSpacing: "-0.01em", color: b.earned ? "text.primary" : "text.secondary" }} noWrap>
+                      {b.title}
+                    </Typography>
+                  </Stack>
+                  <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: 0.5, minHeight: { xs: 36, sm: 18 } }}>
+                    {b.earned ? "Earned" : b.hint}
+                  </Typography>
+                  {!b.earned && (
+                    <Stack direction="row" spacing={1} sx={{ alignItems: "center", mt: 0.75 }}>
+                      <LinearProgress variant="determinate" value={Math.min(100, (b.have / Math.max(1, b.need)) * 100)} aria-label={`${b.title} progress`} sx={{ flex: 1, height: 4 }} />
+                      <Typography variant="caption" className="mono" color="text.disabled">
+                        {b.have}/{b.need}
+                      </Typography>
+                    </Stack>
+                  )}
+                </Box>
+              ))}
+            </Box>
           </Box>
         </Stack>
       )}

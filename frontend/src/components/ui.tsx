@@ -1,25 +1,198 @@
 "use client";
+import Link from "next/link";
 import Alert from "@mui/material/Alert";
+import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
+import Card from "@mui/material/Card";
 import CircularProgress from "@mui/material/CircularProgress";
 import Skeleton from "@mui/material/Skeleton";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
+import type { SxProps, Theme } from "@mui/material/styles";
+import ArrowOutwardRounded from "@mui/icons-material/ArrowOutwardRounded";
+import { motion } from "motion/react";
 import type { ApiError } from "@/lib/client";
 
-export function PageHeader({ title, subtitle, action }: { title: string; subtitle?: string; action?: React.ReactNode }) {
+/* ───────────────────────── Editorial building blocks ─────────────────────────
+ * The look: an eyebrow (small spaced caps), a heavy headline with a serif-italic accent,
+ * paper panels with hairlines, terracotta for the one action that matters.
+ */
+
+/** Small spaced-out label above a headline. */
+export function Eyebrow({ children, color = "primary.main", sx }: { children: React.ReactNode; color?: string; sx?: SxProps<Theme> }) {
   return (
-    <Stack direction={{ xs: "column", sm: "row" }} spacing={2} sx={{ justifyContent: "space-between", alignItems: { sm: "flex-end" }, mb: 3 }}>
-      <Stack spacing={0.5}>
-        <Typography variant="h2" component="h1">
+    <Typography variant="overline" component="p" sx={{ color, display: "block", ...((sx as object) ?? {}) }}>
+      {children}
+    </Typography>
+  );
+}
+
+/** Heavy headline; `accent` renders in serif italic terracotta. */
+export function Title({ children, accent, variant = "h2", component, sx }: { children?: React.ReactNode; accent?: React.ReactNode; variant?: "h1" | "h2" | "h3" | "h4"; component?: React.ElementType; sx?: SxProps<Theme> }) {
+  return (
+    <Typography variant={variant} component={component ?? variant} sx={sx}>
+      {children}
+      {children && accent ? " " : null}
+      {accent && <em>{accent}</em>}
+    </Typography>
+  );
+}
+
+/** Page header: eyebrow, title with optional accent, subtitle, actions on the right. */
+export function PageHeader({ title, accent, eyebrow, subtitle, action }: { title: string; accent?: string; eyebrow?: string; subtitle?: React.ReactNode; action?: React.ReactNode }) {
+  return (
+    <Stack component={motion.div} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }} direction={{ xs: "column", md: "row" }} spacing={2.5} sx={{ justifyContent: "space-between", alignItems: { md: "flex-end" }, mb: { xs: 3, md: 4.5 }, mt: { xs: 1, md: 1.5 } }}>
+      <Stack spacing={1.25} sx={{ minWidth: 0 }}>
+        {eyebrow && <Eyebrow>{eyebrow}</Eyebrow>}
+        <Title variant="h2" component="h1" accent={accent}>
           {title}
-        </Typography>
-        {subtitle && <Typography color="text.secondary">{subtitle}</Typography>}
+        </Title>
+        {subtitle && (
+          <Typography color="text.secondary" sx={{ maxWidth: 620, fontSize: { xs: 15, md: 16 } }}>
+            {subtitle}
+          </Typography>
+        )}
       </Stack>
-      {action}
+      {action && <Box sx={{ flexShrink: 0 }}>{action}</Box>}
     </Stack>
   );
 }
+
+/** Paper panel with a hairline border. `tone="espresso"` for a dark feature panel. */
+export function Panel({ children, tone = "paper", sx, pad = 3 }: { children: React.ReactNode; tone?: "paper" | "sand" | "espresso" | "accent"; sx?: SxProps<Theme>; pad?: number }) {
+  const tones: Record<string, SxProps<Theme>> = {
+    paper: {},
+    sand: { bgcolor: "surfaceContainer" },
+    espresso: { bgcolor: "espresso", color: "#f4eee4", borderColor: "transparent", "& .MuiTypography-root": { color: "inherit" } },
+    accent: { bgcolor: "primaryContainer.main", color: "primaryContainer.contrastText", borderColor: "transparent" },
+  };
+  return <Card sx={{ p: { xs: Math.max(2, pad - 0.5), sm: pad }, position: "relative", overflow: "hidden", ...(tones[tone] as object), ...((sx as object) ?? {}) }}>{children}</Card>;
+}
+
+/** Big number with a serif caption. */
+export function Stat({ value, label, hint }: { value: React.ReactNode; label: string; hint?: string }) {
+  return (
+    <Box>
+      <Typography sx={{ fontSize: { xs: 30, md: 36 }, fontWeight: 800, letterSpacing: "-0.05em", lineHeight: 1 }}>{value}</Typography>
+      <Typography className="serif" sx={{ fontSize: 17, color: "text.secondary", mt: 0.5 }}>
+        {label}
+      </Typography>
+      {hint && (
+        <Typography variant="caption" color="text.disabled">
+          {hint}
+        </Typography>
+      )}
+    </Box>
+  );
+}
+
+/** Rounded tag. */
+export function Tag({ children, tone = "line", sx }: { children: React.ReactNode; tone?: "line" | "ink" | "accent" | "sage"; sx?: SxProps<Theme> }) {
+  const t: Record<string, SxProps<Theme>> = {
+    line: { border: 1, borderColor: "divider", color: "text.secondary" },
+    ink: { bgcolor: "ink", color: "background.default" },
+    accent: { bgcolor: "primaryContainer.main", color: "primaryContainer.contrastText" },
+    sage: { bgcolor: "sage.soft", color: "sage.main" },
+  };
+  return (
+    <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 0.5, px: 1.25, height: 26, borderRadius: 100, fontSize: 12.5, fontWeight: 650, whiteSpace: "nowrap", ...(t[tone] as object), ...((sx as object) ?? {}) }}>
+      {children}
+    </Box>
+  );
+}
+
+/** A link card for features: icon, title, one line, arrow. */
+export function FeatureTile({ href, icon, title, text, tone = "paper", index = 0 }: { href: string; icon?: React.ReactNode; title: string; text?: string; tone?: "paper" | "espresso" | "accent"; index?: number }) {
+  const dark = tone === "espresso";
+  return (
+    <Box
+      component={motion.div}
+      initial={{ opacity: 0, y: 16 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.45, delay: index * 0.05, ease: [0.22, 1, 0.36, 1] }}
+      whileHover={{ y: -4 }}
+      sx={{ height: "100%" }}
+    >
+      <Card
+        component={Link}
+        href={href}
+        sx={{
+          display: "flex",
+          flexDirection: "column",
+          height: "100%",
+          p: 2.5,
+          textDecoration: "none",
+          color: dark ? "#f4eee4" : "text.primary",
+          bgcolor: dark ? "espresso" : tone === "accent" ? "primaryContainer.main" : undefined,
+          borderColor: dark || tone === "accent" ? "transparent" : undefined,
+          "&:hover": { boxShadow: "0 30px 60px -36px rgba(60,35,15,.55)", "& .tile-arrow": { transform: "translate(3px,-3px)", color: "primary.main" } },
+        }}
+      >
+        <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
+          <Box sx={{ width: 42, height: 42, borderRadius: "13px", display: "grid", placeItems: "center", bgcolor: dark ? "rgba(255,255,255,.08)" : "surfaceContainer", color: dark ? "#e29358" : "primary.main" }}>{icon}</Box>
+          <ArrowOutwardRounded className="tile-arrow" sx={{ fontSize: 20, color: dark ? "#cdbdaa" : "text.disabled", transition: "transform 200ms, color 200ms" }} />
+        </Box>
+        <Typography sx={{ mt: 2, fontWeight: 750, fontSize: 17, letterSpacing: "-0.02em" }}>{title}</Typography>
+        {text && (
+          <Typography sx={{ mt: 0.5, fontSize: 14, color: dark ? "#cdbdaa" : "text.secondary", lineHeight: 1.5 }}>{text}</Typography>
+        )}
+      </Card>
+    </Box>
+  );
+}
+
+/** "The model is thinking" with three bouncing dots and an honest note about local speed. */
+export function Thinking({ label = "Thinking", note }: { label?: string; note?: string }) {
+  return (
+    <Stack direction="row" spacing={1.5} sx={{ alignItems: "center", color: "text.secondary" }} role="status" aria-live="polite">
+      <Box sx={{ display: "flex", gap: 0.5 }}>
+        {[0, 1, 2].map((i) => (
+          <Box key={i} component={motion.span} animate={{ y: [0, -5, 0], opacity: [0.4, 1, 0.4] }} transition={{ duration: 0.9, repeat: Infinity, delay: i * 0.15 }} sx={{ width: 7, height: 7, borderRadius: "50%", bgcolor: "primary.main" }} />
+        ))}
+      </Box>
+      <Box>
+        <Typography variant="body2" sx={{ fontWeight: 600 }}>
+          {label}…
+        </Typography>
+        {note && (
+          <Typography variant="caption" color="text.disabled">
+            {note}
+          </Typography>
+        )}
+      </Box>
+    </Stack>
+  );
+}
+
+/** Empty state with a serif line and an optional action. */
+export function EmptyState({ title, text, action }: { title: string; text?: string; action?: React.ReactNode }) {
+  return (
+    <Box sx={{ py: { xs: 5, md: 7 }, px: 2, textAlign: "center", border: "1px dashed", borderColor: "divider", borderRadius: "20px" }}>
+      <Typography className="serif" sx={{ fontSize: { xs: 26, md: 32 }, lineHeight: 1.1 }}>
+        {title}
+      </Typography>
+      {text && (
+        <Typography color="text.secondary" sx={{ mt: 1, maxWidth: 460, mx: "auto" }}>
+          {text}
+        </Typography>
+      )}
+      {action && <Box sx={{ mt: 2.5 }}>{action}</Box>}
+    </Box>
+  );
+}
+
+/** Thin rule with a centred serif label. */
+export function Divider({ label }: { label?: string }) {
+  return (
+    <Box sx={{ display: "flex", alignItems: "center", gap: 2, my: 3, color: "text.disabled" }}>
+      <Box sx={{ flex: 1, height: "1px", bgcolor: "divider" }} />
+      {label && <Typography className="serif" sx={{ fontSize: 16 }}>{label}</Typography>}
+      <Box sx={{ flex: 1, height: "1px", bgcolor: "divider" }} />
+    </Box>
+  );
+}
+
+/* ───────────────────────── Existing helpers (kept) ───────────────────────── */
 
 export function ErrorRetry({ error, onRetry }: { error: ApiError | Error | string; onRetry?: () => void }) {
   const msg = typeof error === "string" ? error : error.message;
@@ -34,7 +207,7 @@ export function LoadingBlock({ rows = 3 }: { rows?: number }) {
   return (
     <Stack spacing={1.5} aria-busy="true" aria-label="Loading">
       {Array.from({ length: rows }).map((_, i) => (
-        <Skeleton key={i} variant="rounded" height={72} />
+        <Skeleton key={i} variant="rounded" height={76} sx={{ borderRadius: "18px" }} />
       ))}
     </Stack>
   );
@@ -43,7 +216,7 @@ export function LoadingBlock({ rows = 3 }: { rows?: number }) {
 export function Spinner({ label }: { label: string }) {
   return (
     <Stack direction="row" spacing={1.5} sx={{ alignItems: "center", color: "text.secondary" }} role="status">
-      <CircularProgress size={20} />
+      <CircularProgress size={18} thickness={5} />
       <Typography variant="body2">{label}</Typography>
     </Stack>
   );
@@ -51,7 +224,7 @@ export function Spinner({ label }: { label: string }) {
 
 export function Empty({ children }: { children: React.ReactNode }) {
   return (
-    <Typography color="text.secondary" sx={{ py: 4, textAlign: "center" }}>
+    <Typography className="serif" color="text.secondary" sx={{ py: 4, textAlign: "center", fontSize: 20 }}>
       {children}
     </Typography>
   );

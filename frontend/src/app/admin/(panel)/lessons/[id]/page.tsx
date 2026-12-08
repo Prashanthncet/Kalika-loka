@@ -98,7 +98,7 @@ export default function Page({ params }: { params: Promise<{ id: string }> }) {
     <>
       <title>{`${l.title} · Admin`}</title>
       <Button component={Link} href="/admin/lessons" sx={{ mb: 1 }}>← Lessons</Button>
-      <PageHeader title={l.title} action={<Button color="error" onClick={delLesson}>Delete lesson</Button>} />
+      <PageHeader eyebrow="Admin · Edit lesson" title={l.title} action={<Button color="error" onClick={delLesson}>Delete lesson</Button>} />
       <Stack spacing={4}>
         <Card sx={{ p: { xs: 2, sm: 3 } }}>
           <Stack spacing={2}>

@@ -3,7 +3,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import Button from "@mui/material/Button";
-import Chip from "@mui/material/Chip";
 import Dialog from "@mui/material/Dialog";
 import DialogActions from "@mui/material/DialogActions";
 import DialogContent from "@mui/material/DialogContent";
@@ -18,7 +17,7 @@ import TableContainer from "@mui/material/TableContainer";
 import TableHead from "@mui/material/TableHead";
 import TableRow from "@mui/material/TableRow";
 import TextField from "@mui/material/TextField";
-import { Empty, ErrorRetry, LoadingBlock, PageHeader } from "@/components/ui";
+import { Empty, ErrorRetry, LoadingBlock, PageHeader, Tag } from "@/components/ui";
 import { api, ApiError, label, useApi } from "@/lib/client";
 import { LEVELS } from "@/lib/levels";
 
@@ -44,12 +43,12 @@ export default function Page() {
   return (
     <>
       <title>Lessons · Admin</title>
-      <PageHeader title="Lessons" subtitle="New lessons start as drafts. Publish when an educator has reviewed them." action={<Button variant="contained" onClick={() => setOpen(true)}>New lesson</Button>} />
+      <PageHeader eyebrow="Admin · Content" title="Lessons" accent="and drafts." subtitle="New lessons start as drafts. Publish when an educator has reviewed them." action={<Button variant="contained" onClick={() => setOpen(true)}>New lesson</Button>} />
       {loading && <LoadingBlock />}
       {error && <ErrorRetry error={error} onRetry={reload} />}
       {data && (
         <>
-          <TableContainer component={Paper} sx={{ bgcolor: "surfaceContainerLow", overflowX: "auto" }}>
+          <TableContainer component={Paper} sx={{ bgcolor: "surfaceContainerLow", overflowX: "auto", border: 1, borderColor: "divider", borderRadius: "20px", boxShadow: "0 24px 48px -36px rgba(60,35,15,.35)", "& th": { fontSize: 11, fontWeight: 700, letterSpacing: "0.16em", textTransform: "uppercase", color: "text.secondary", py: 1.75 }, "& td, & th": { borderColor: "divider" }, "& tbody tr:last-of-type td": { borderBottom: 0 } }}>
             <Table size="small" sx={{ minWidth: 640 }}>
               <TableHead>
                 <TableRow>
@@ -63,11 +62,11 @@ export default function Page() {
               <TableBody>
                 {data.items.map((l) => (
                   <TableRow key={l.id} hover>
-                    <TableCell><Button component={Link} href={`/admin/lessons/${l.id}`} sx={{ textAlign: "left" }}>{l.title}</Button></TableCell>
+                    <TableCell><Button component={Link} href={`/admin/lessons/${l.id}`} color="inherit" sx={{ textAlign: "left", fontWeight: 700, px: 1, ml: -1, "&:hover": { color: "primary.main", bgcolor: "transparent" } }}>{l.title}</Button></TableCell>
                     <TableCell>{label(l.level)}</TableCell>
                     <TableCell>{l.topic}</TableCell>
                     <TableCell align="right">{l.questions}</TableCell>
-                    <TableCell><Chip size="small" color={l.published ? "success" : "default"} label={l.published ? "Published" : "Draft"} /></TableCell>
+                    <TableCell><Tag tone={l.published ? "sage" : "line"}>{l.published ? "Published" : "Draft"}</Tag></TableCell>
                   </TableRow>
                 ))}
               </TableBody>

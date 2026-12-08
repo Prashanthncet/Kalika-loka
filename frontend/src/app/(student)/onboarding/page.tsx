@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import Stack from "@mui/material/Stack";
-import Typography from "@mui/material/Typography";
+import Box from "@mui/material/Box";
+import { PageHeader, Panel } from "@/components/ui";
 import ProfileForm from "@/components/ProfileForm";
 import { requireUser } from "@/lib/server";
 
@@ -11,14 +11,11 @@ export default async function Page() {
   const u = await requireUser();
   if (u.onboardingComplete) redirect("/dashboard");
   return (
-    <Stack spacing={4} sx={{ maxWidth: 720 }}>
-      <Stack spacing={1}>
-        <Typography variant="h2" component="h1">
-          Welcome! Let&apos;s set up your practice
-        </Typography>
-        <Typography color="text.secondary">Four quick choices. You can change them any time in Profile.</Typography>
-      </Stack>
-      <ProfileForm submitLabel="Start learning" initial={u} />
-    </Stack>
+    <Box sx={{ maxWidth: 780 }}>
+      <PageHeader eyebrow="ಸ್ವಾಗತ · Welcome" title="Let's set up" accent="your practice." subtitle="A few quick choices. You can change them any time in Profile." />
+      <Panel pad={4}>
+        <ProfileForm submitLabel="Start learning" initial={u} />
+      </Panel>
+    </Box>
   );
 }

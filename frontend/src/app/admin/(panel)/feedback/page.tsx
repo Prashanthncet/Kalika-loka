@@ -1,15 +1,15 @@
 "use client";
 import { useState } from "react";
-import Chip from "@mui/material/Chip";
+import ToggleButton from "@mui/material/ToggleButton";
+import ToggleButtonGroup from "@mui/material/ToggleButtonGroup";
 import Paper from "@mui/material/Paper";
-import Stack from "@mui/material/Stack";
 import Table from "@mui/material/Table";
 import TableBody from "@mui/material/TableBody";
 import TableCell from "@mui/material/TableCell";
 import TableContainer from "@mui/material/TableContainer";
 import TableHead from "@mui/material/TableHead";
 import TableRow from "@mui/material/TableRow";
-import { Empty, ErrorRetry, LoadingBlock, PageHeader } from "@/components/ui";
+import { Empty, ErrorRetry, LoadingBlock, PageHeader, Tag } from "@/components/ui";
 import { label, useApi } from "@/lib/client";
 
 type Res = { items: { id: string; kind: string; helpful?: boolean; comment?: string; ref?: string; createdAt: string }[] };
@@ -21,17 +21,19 @@ export default function Page() {
   return (
     <>
       <title>Feedback · Admin</title>
-      <PageHeader title="Feedback and reports" subtitle="Thumbs on AI output and user reports. Target: 80% of sampled corrections rated helpful." />
-      <Stack direction="row" useFlexGap spacing={1} sx={{ flexWrap: "wrap", mb: 2 }}>
+      <PageHeader eyebrow="Admin · Quality" title="Feedback" accent="and reports." subtitle="Thumbs on AI output and user reports. Target: 80% of sampled corrections rated helpful." />
+      <ToggleButtonGroup exclusive value={kind} onChange={(_, v) => v !== null && setKind(v)} aria-label="Feedback type" sx={{ mb: 3 }}>
         {KINDS.map((k) => (
-          <Chip key={k || "all"} label={k ? label(k) : "All"} onClick={() => setKind(k)} color={kind === k ? "primary" : "default"} variant={kind === k ? "filled" : "outlined"} />
+          <ToggleButton key={k || "all"} value={k}>
+            {k ? label(k) : "All"}
+          </ToggleButton>
         ))}
-      </Stack>
+      </ToggleButtonGroup>
       {loading && !data && <LoadingBlock />}
       {error && <ErrorRetry error={error} onRetry={reload} />}
       {data && (
         <>
-          <TableContainer component={Paper} sx={{ bgcolor: "surfaceContainerLow", overflowX: "auto" }}>
+          <TableContainer component={Paper} sx={{ bgcolor: "surfaceContainerLow", overflowX: "auto", border: 1, borderColor: "divider", borderRadius: "20px", boxShadow: "0 24px 48px -36px rgba(60,35,15,.35)", "& th": { fontSize: 11, fontWeight: 700, letterSpacing: "0.16em", textTransform: "uppercase", color: "text.secondary", py: 1.75 }, "& td, & th": { borderColor: "divider" }, "& tbody tr:last-of-type td": { borderBottom: 0 } }}>
             <Table size="small" sx={{ minWidth: 560 }}>
               <TableHead>
                 <TableRow>
@@ -46,7 +48,7 @@ export default function Page() {
                   <TableRow key={f.id}>
                     <TableCell>{new Date(f.createdAt).toLocaleString("en-IN")}</TableCell>
                     <TableCell>{label(f.kind)}</TableCell>
-                    <TableCell>{f.helpful === undefined ? "—" : f.helpful ? "👍 Helpful" : "👎 Not helpful"}</TableCell>
+                    <TableCell>{f.helpful === undefined ? "—" : f.helpful ? <Tag tone="sage">Helpful</Tag> : <Tag tone="accent">Not helpful</Tag>}</TableCell>
                     <TableCell sx={{ overflowWrap: "anywhere" }}>{f.comment ?? ""}</TableCell>
                   </TableRow>
                 ))}

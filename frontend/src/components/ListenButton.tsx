@@ -52,8 +52,8 @@ export default function ListenButton({ text, lang = "en", label, compact }: { te
   }
   const aria = label ?? "Listen";
   return compact ? (
-    <IconButton onClick={go} disabled={busy} aria-label={aria}>
-      <VolumeUpOutlined />
+    <IconButton onClick={go} disabled={busy} aria-label={aria} sx={{ color: "primary.main", "&:hover": { bgcolor: "surfaceContainer" } }}>
+      <VolumeUpOutlined sx={{ fontSize: 21 }} />
     </IconButton>
   ) : (
     <Button variant="tonal" startIcon={<VolumeUpOutlined />} onClick={go} disabled={busy}>
