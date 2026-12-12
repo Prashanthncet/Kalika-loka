@@ -14,9 +14,14 @@ import StyleOutlined from "@mui/icons-material/StyleOutlined";
 import TranslateOutlined from "@mui/icons-material/TranslateOutlined";
 import FactCheckOutlined from "@mui/icons-material/FactCheckOutlined";
 import Groups2Outlined from "@mui/icons-material/Groups2Outlined";
+import Cottage from "@mui/icons-material/Cottage";
+import Route from "@mui/icons-material/Route";
+import RecordVoiceOver from "@mui/icons-material/RecordVoiceOver";
+import School from "@mui/icons-material/School";
 import type { SvgIconComponent } from "@mui/icons-material";
 
-export type NavItem = { label: string; href: string; icon: SvgIconComponent; mobile?: boolean; hint?: string };
+/** `iconActive`: the filled icon the phone navigation bar shows for the current section (Material 3). */
+export type NavItem = { label: string; href: string; icon: SvgIconComponent; iconActive?: SvgIconComponent; mobile?: boolean; hint?: string };
 export type NavGroup = { title: string; items: NavItem[] };
 
 /**
@@ -27,25 +32,25 @@ export const navGroups: NavGroup[] = [
   {
     title: "Today",
     items: [
-      { label: "Home", href: "/dashboard", icon: CottageOutlined, mobile: true, hint: "Your plan for today" },
-      { label: "My path", href: "/path", icon: RouteOutlined, mobile: true, hint: "Level test, study plan and mastery map" },
+      { label: "Home", href: "/dashboard", icon: CottageOutlined, iconActive: Cottage, mobile: true, hint: "Your plan for today" },
+      { label: "My path", href: "/path", icon: RouteOutlined, iconActive: Route, mobile: true, hint: "Level test, study plan and mastery map" },
     ],
   },
   {
     title: "Practise",
     items: [
-      { label: "Talk", href: "/talk", icon: RecordVoiceOverOutlined, mobile: true, hint: "Voice conversation with gentle corrections" },
+      { label: "Talk", href: "/talk", icon: RecordVoiceOverOutlined, iconActive: RecordVoiceOver, mobile: true, hint: "Voice conversation with gentle corrections" },
       { label: "Role-play", href: "/speak", icon: MicNoneOutlined, hint: "Interview, viva, bank, railway and more" },
       { label: "Pronounce", href: "/pronounce", icon: GraphicEqOutlined, hint: "Shadowing, minimal pairs, dictation" },
       { label: "Write", href: "/write", icon: EditNoteOutlined, hint: "Feedback or a step-by-step writing coach" },
-      { label: "Games", href: "/games", icon: ExtensionOutlined, hint: "Error detective, sentence order, pairs" },
+      { label: "Games", href: "/games", icon: ExtensionOutlined, hint: "7 games: detective, order, pairs, gap, spell, sprint, polite" },
       { label: "Mistake book", href: "/mistakes", icon: FactCheckOutlined, hint: "Your errors, reviewed on a schedule" },
     ],
   },
   {
     title: "Learn",
     items: [
-      { label: "Lessons", href: "/learn", icon: SchoolOutlined, mobile: true, hint: "Grammar lab, level by level" },
+      { label: "Lessons", href: "/learn", icon: SchoolOutlined, iconActive: School, mobile: true, hint: "Grammar lab, level by level" },
       { label: "Classroom", href: "/classroom", icon: Groups2Outlined, hint: "AI teacher and classmates on any topic" },
       { label: "Library", href: "/library", icon: LocalLibraryOutlined, hint: "Your notes and PDFs, as a living book" },
       { label: "Flashcards", href: "/vocabulary", icon: StyleOutlined, hint: "Words and phrases on spaced repetition" },
@@ -77,3 +82,15 @@ export const mobileNav: NavItem[] = [
   nav.find((n) => n.href === "/learn")!,
 ];
 
+
+/** Section that owns a path (longest matching href), e.g. /games/spell → Games. */
+export function sectionFor(path: string): NavItem | undefined {
+  return nav.filter((n) => path === n.href || path.startsWith(n.href + "/")).sort((a, b) => b.href.length - a.href.length)[0];
+}
+
+/** Logical parent for the phone top bar's back arrow: /games/spell → /games, /talk → /dashboard. */
+export function parentOf(path: string): string {
+  const parts = path.split("/").filter(Boolean);
+  if (parts.length > 1) return "/" + parts[0];
+  return "/dashboard";
+}

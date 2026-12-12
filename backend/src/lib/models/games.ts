@@ -6,7 +6,7 @@ import { define, ref, type Id } from "./define";
  * Every model here has a userId and must be included in the data export/delete route.
  */
 
-export const GAMES = ["detective", "order", "pairs"] as const;
+export const GAMES = ["detective", "order", "pairs", "gap", "spell", "sprint", "polite"] as const;
 export type GameId = (typeof GAMES)[number];
 
 /** Best score per learner per game. */

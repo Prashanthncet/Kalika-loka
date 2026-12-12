@@ -15,6 +15,7 @@ import ArrowUpwardRounded from "@mui/icons-material/ArrowUpwardRounded";
 import HistoryRounded from "@mui/icons-material/HistoryRounded";
 import Correction, { TutorResult } from "@/components/Correction";
 import { EmptyState, ErrorRetry, Eyebrow, PageHeader, Panel, Thinking } from "@/components/ui";
+import { SectionArt } from "@/components/art/SectionArt";
 import { api, useApi } from "@/lib/client";
 import { useStream } from "@/lib/stream";
 
@@ -119,7 +120,7 @@ export default function Page() {
   return (
     <>
       <title>AI tutor · Kalika Loka</title>
-      <PageHeader
+      <PageHeader art={<SectionArt name="tutor" />}
         eyebrow="AI tutor"
         title="Ask, practise,"
         accent="get it explained."

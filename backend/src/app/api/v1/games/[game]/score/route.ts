@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { route } from "@/lib/api";
-import { ERROR_BANK, ORDER_BANK } from "@/lib/games/bank";
-import { gradeFix, gradeOrder, gradeSpot, scoreRound } from "@/lib/games/grade";
+import { scoreRound } from "@/lib/games/grade";
+import { regrade } from "@/lib/games/regrade";
 import { gameParam } from "@/lib/games/rounds";
 import { XP_PER } from "@/lib/learning";
 import { GameScore } from "@/lib/models/games";
@@ -14,7 +14,7 @@ const body = z.object({
         id: z.string().max(40),
         correct: z.boolean(),
         tap: z.number().int().min(0).max(40).optional(), // detective: first word tapped
-        choice: z.string().max(80).optional(), // detective: first fix chosen
+        choice: z.string().max(300).optional(), // detective: first fix chosen; gap/sprint/polite: option picked; spell: typed word
         tiles: z.array(z.string().max(40)).max(20).optional(), // order: first submitted order
       }),
     )
@@ -25,23 +25,13 @@ const body = z.object({
 });
 
 /**
- * Finish a round: re-grade bank items on the server (AI-made items are graded on the device),
+ * Finish a round: re-grade bank items on the server (AI-made Detective/Order items are graded on the device),
  * compute the score, keep the best, and log one "game" activity (XP).
  */
 export const POST = route({}, async ({ req, user, params }) => {
   const game = gameParam(params.game);
   const b = body.parse(await req.json());
-  const graded = b.results.map((r) => {
-    if (game === "detective" && r.tap !== undefined && r.choice !== undefined) {
-      const it = ERROR_BANK.find((x) => x.id === r.id);
-      if (it) return gradeSpot(it, r.tap) && gradeFix(it, r.choice);
-    }
-    if (game === "order" && r.tiles) {
-      const it = ORDER_BANK.find((x) => x.id === r.id);
-      if (it) return gradeOrder(it, r.tiles);
-    }
-    return r.correct;
-  });
+  const graded = b.results.map((r) => regrade(game, r));
   const s = scoreRound(graded, { timed: b.timed, seconds: b.seconds, items: game === "pairs" ? graded.filter(Boolean).length : undefined });
   const prev = await GameScore.findOne({ userId: user._id, game }).lean();
   const best = Math.max(prev?.best ?? 0, s.score);

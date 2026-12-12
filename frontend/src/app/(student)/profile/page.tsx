@@ -5,6 +5,7 @@ import Stack from "@mui/material/Stack";
 import AccountData from "@/components/AccountData";
 import ProfileForm from "@/components/ProfileForm";
 import { PageHeader, Panel } from "@/components/ui";
+import { SectionArt } from "@/components/art/SectionArt";
 import { requireUser } from "@/lib/server";
 
 export const metadata: Metadata = { title: "Profile" };
@@ -13,7 +14,7 @@ export default async function Page() {
   const u = await requireUser();
   return (
     <>
-      <PageHeader
+      <PageHeader art={<SectionArt name="profile" />}
         eyebrow="Profile"
         title="You and"
         accent="your settings."

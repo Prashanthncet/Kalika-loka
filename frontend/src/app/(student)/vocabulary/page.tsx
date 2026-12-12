@@ -15,6 +15,7 @@ import FileDownloadOutlined from "@mui/icons-material/FileDownloadOutlined";
 import ListenButton from "@/components/ListenButton";
 import { Reveal } from "@/components/motion";
 import { EmptyState, ErrorRetry, Eyebrow, LoadingBlock, PageHeader, Panel } from "@/components/ui";
+import { SectionArt } from "@/components/art/SectionArt";
 import Phrasebook from "@/components/vocab/Phrasebook";
 import ReviewDeck from "@/components/vocab/ReviewDeck";
 import { PillTabs } from "@/components/write/Surface";
@@ -170,7 +171,7 @@ export default function Page() {
   return (
     <>
       <title>Flashcards · Kalika Loka</title>
-      <PageHeader eyebrow="Flashcards" title="Words that" accent="stay with you" subtitle="Review each card just before you would forget it. Save phrases you want to say naturally. Take your deck to Anki any time." action={<ExportMenu />} />
+      <PageHeader art={<SectionArt name="vocabulary" />} eyebrow="Flashcards" title="Words that" accent="stay with you" subtitle="Review each card just before you would forget it. Save phrases you want to say naturally. Take your deck to Anki any time." action={<ExportMenu />} />
       <Box sx={{ mb: { xs: 3, md: 4 }, overflowX: "auto", mx: -0.5, px: 0.5, pb: 0.5 }}>
         <PillTabs<Tab>
           label="Flashcard sections"

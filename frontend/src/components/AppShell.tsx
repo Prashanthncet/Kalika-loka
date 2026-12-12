@@ -4,7 +4,6 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import Avatar from "@mui/material/Avatar";
 import Box from "@mui/material/Box";
-import Drawer from "@mui/material/Drawer";
 import IconButton from "@mui/material/IconButton";
 import Menu from "@mui/material/Menu";
 import MenuItem from "@mui/material/MenuItem";
@@ -13,14 +12,15 @@ import Typography from "@mui/material/Typography";
 import { useColorScheme } from "@mui/material/styles";
 import DarkModeOutlined from "@mui/icons-material/DarkModeOutlined";
 import LightModeOutlined from "@mui/icons-material/LightModeOutlined";
-import AppsRounded from "@mui/icons-material/AppsRounded";
-import CloseRounded from "@mui/icons-material/CloseRounded";
+import ArrowBackRounded from "@mui/icons-material/ArrowBackRounded";
+import ListItemIcon from "@mui/material/ListItemIcon";
 import { motion } from "motion/react";
 import VoicePicker from "./VoicePicker";
-import { mobileNav, nav, navGroups, type NavItem } from "./nav";
+import { mobileNav, nav, navGroups, parentOf, sectionFor, type NavItem } from "./nav";
+import NavBar, { NAV_BAR_HEIGHT } from "./mobile/NavBar";
+import MoreSheet from "./mobile/MoreSheet";
 
 const RAIL = 264;
-const BOTTOM = 76;
 
 function isActive(path: string, href: string, all: NavItem[]) {
   if (path === href) return true;
@@ -123,10 +123,17 @@ function GroupedNav({ path, onNavigate }: { path: string; onNavigate?: () => voi
 
 export default function AppShell({ user, children }: { user: { name: string; guest: boolean }; title?: string; children: React.ReactNode }) {
   const path = usePathname();
-  const { mode, setMode } = useColorScheme();
+  const { mode: picked, systemMode, setMode } = useColorScheme();
+  const mode = picked === "system" ? systemMode : picked; // what is on screen right now
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const [more, setMore] = useState(false);
   const current = nav.find((n) => isActive(path, n.href, nav));
+  // phones: home shows the wordmark, inner pages a back arrow to the logical parent + the section title
+  const home = path === "/dashboard";
+  const section = sectionFor(path);
+  const phoneTitle = section?.label ?? (path.startsWith("/onboarding") ? "Welcome" : "Kalika Loka");
+  const barItems = mobileNav.map((n) => ({ key: n.href, label: n.label, icon: n.icon, iconActive: n.iconActive, href: n.href, active: isActive(path, n.href, nav) }));
+  const onBar = barItems.some((b) => b.active);
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
     const on = () => setScrolled(window.scrollY > 8);
@@ -181,18 +188,32 @@ export default function AppShell({ user, children }: { user: { name: string; gue
             display: "flex",
             alignItems: "center",
             gap: 0.5,
-            px: { xs: 2, sm: 3, lg: 5 },
+            // phones: M3 top app bar (4px edge on inner pages so the back arrow sits on the 16px keyline)
+            pl: { xs: home ? 2 : 0.5, sm: home ? 3 : 1.5, md: 3, lg: 5 },
+            pr: { xs: 0.5, sm: 1.5, md: 3, lg: 5 },
             pt: "env(safe-area-inset-top)",
             minHeight: 64,
-            bgcolor: scrolled ? "rgba(var(--mui-palette-background-defaultChannel) / 0.82)" : "transparent",
-            backdropFilter: scrolled ? "saturate(1.4) blur(14px)" : "none",
-            borderBottom: 1,
-            borderColor: scrolled ? "divider" : "transparent",
-            transition: "background-color 200ms, border-color 200ms",
+            bgcolor: { xs: scrolled ? "surfaceContainer" : "transparent", md: scrolled ? "rgba(var(--mui-palette-background-defaultChannel) / 0.82)" : "transparent" },
+            backdropFilter: { xs: "none", md: scrolled ? "saturate(1.4) blur(14px)" : "none" },
+            borderBottom: { xs: 0, md: 1 },
+            borderColor: { md: scrolled ? "divider" : "transparent" },
+            boxShadow: { xs: scrolled ? "0 6px 16px -14px rgba(40,22,10,.4)" : "none", md: "none" },
+            transition: "background-color 200ms, border-color 200ms, box-shadow 200ms",
           }}
         >
-          <Box sx={{ display: { md: "none" }, flex: 1 }}>
-            <Wordmark compact />
+          <Box sx={{ display: { xs: "flex", md: "none" }, flex: 1, minWidth: 0, alignItems: "center", gap: 0.5 }}>
+            {home ? (
+              <Wordmark compact />
+            ) : (
+              <>
+                <IconButton component={Link} href={parentOf(path)} aria-label="Back" sx={{ width: 48, height: 48 }}>
+                  <ArrowBackRounded />
+                </IconButton>
+                <Typography component="p" noWrap sx={{ fontSize: 22, lineHeight: "28px", fontWeight: 700, letterSpacing: "-0.02em", minWidth: 0 }}>
+                  {phoneTitle}
+                </Typography>
+              </>
+            )}
           </Box>
           <Box sx={{ flex: 1, display: { xs: "none", md: "flex" }, alignItems: "baseline", gap: 1.25 }}>
             {current && (
@@ -207,7 +228,7 @@ export default function AppShell({ user, children }: { user: { name: string; gue
             )}
           </Box>
           <Tooltip title={mode === "dark" ? "Light mode" : "Dark mode"}>
-            <IconButton onClick={() => setMode(mode === "dark" ? "light" : "dark")} aria-label="Toggle light or dark theme">
+            <IconButton onClick={() => setMode(mode === "dark" ? "light" : "dark")} aria-label="Toggle light or dark theme" sx={{ display: { xs: "none", md: "inline-flex" } }}>
               <DarkModeOutlined sx={{ ".dark &": { display: "none" } }} />
               <LightModeOutlined sx={{ display: "none", ".dark &": { display: "block" } }} />
             </IconButton>
@@ -233,6 +254,20 @@ export default function AppShell({ user, children }: { user: { name: string; gue
             <MenuItem component={Link} href="/progress" onClick={() => setAnchor(null)}>
               Progress
             </MenuItem>
+            {/* phones keep the theme switch in this overflow menu so the top bar has room for the title */}
+            <MenuItem
+              onClick={() => {
+                setMode(mode === "dark" ? "light" : "dark");
+                setAnchor(null);
+              }}
+              sx={{ display: { md: "none" } }}
+            >
+              <ListItemIcon>
+                <DarkModeOutlined fontSize="small" sx={{ ".dark &": { display: "none" } }} />
+                <LightModeOutlined fontSize="small" sx={{ display: "none", ".dark &": { display: "block" } }} />
+              </ListItemIcon>
+              {mode === "dark" ? "Light mode" : "Dark mode"}
+            </MenuItem>
           </Menu>
         </Box>
 
@@ -245,82 +280,16 @@ export default function AppShell({ user, children }: { user: { name: string; gue
             mx: "auto",
             px: { xs: 2, sm: 3, lg: 5 },
             pt: { xs: 1.5, md: 3 },
-            pb: { xs: `calc(${BOTTOM}px + 32px + env(safe-area-inset-bottom))`, md: 8 },
+            pb: { xs: `calc(${NAV_BAR_HEIGHT} + 32px)`, md: 8 },
           }}
         >
           {children}
         </Box>
       </Box>
 
-      {/* Bottom bar: phones and portrait tablets */}
-      <Box
-        component="nav"
-        aria-label="Main"
-        sx={{
-          display: { xs: "flex", md: "none" },
-          position: "fixed",
-          left: 10,
-          right: 10,
-          bottom: "calc(10px + env(safe-area-inset-bottom))",
-          zIndex: (t) => t.zIndex.appBar,
-          height: BOTTOM - 12,
-          px: 0.75,
-          borderRadius: "22px",
-          bgcolor: "rgba(var(--mui-palette-background-paperChannel) / 0.9)",
-          backdropFilter: "saturate(1.4) blur(16px)",
-          border: 1,
-          borderColor: "divider",
-          boxShadow: "0 18px 40px -18px rgba(40,22,10,.45)",
-          justifyContent: "space-around",
-          alignItems: "center",
-        }}
-      >
-        {mobileNav.map((n) => {
-          const active = isActive(path, n.href, nav);
-          return (
-            <Box
-              key={n.href}
-              component={Link}
-              href={n.href}
-              aria-current={active ? "page" : undefined}
-              sx={{ flex: 1, minHeight: 52, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 0.25, textDecoration: "none", color: active ? "text.primary" : "text.secondary", position: "relative" }}
-            >
-              {active && (
-                <Box component={motion.span} layoutId="bottom-active" transition={{ type: "spring", stiffness: 420, damping: 34 }} sx={{ position: "absolute", top: 4, width: 44, height: 28, borderRadius: 100, bgcolor: "primaryContainer.main" }} />
-              )}
-              <n.icon sx={{ fontSize: 22, position: "relative", mt: "2px", color: active ? "primaryContainer.contrastText" : "inherit" }} />
-              <Typography sx={{ fontSize: 11, fontWeight: active ? 750 : 550, position: "relative", mt: 0.25 }}>{n.label}</Typography>
-            </Box>
-          );
-        })}
-        <Box
-          component="button"
-          type="button"
-          onClick={() => setMore(true)}
-          aria-label="All sections"
-          sx={{ flex: 1, minHeight: 52, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 0.25, border: 0, bgcolor: "transparent", color: "text.secondary", cursor: "pointer", font: "inherit" }}
-        >
-          <AppsRounded sx={{ fontSize: 22, mt: "2px" }} />
-          <Typography sx={{ fontSize: 11, fontWeight: 550, mt: 0.25 }}>More</Typography>
-        </Box>
-      </Box>
-
-      <Drawer
-        anchor="bottom"
-        open={more}
-        onClose={() => setMore(false)}
-        slotProps={{ paper: { sx: { borderTopLeftRadius: 26, borderTopRightRadius: 26, maxHeight: "86dvh", bgcolor: "background.default", pb: "calc(16px + env(safe-area-inset-bottom))" } } }}
-      >
-        <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", px: 2.5, pt: 2, pb: 1 }}>
-          <Wordmark />
-          <IconButton onClick={() => setMore(false)} aria-label="Close">
-            <CloseRounded />
-          </IconButton>
-        </Box>
-        <Box sx={{ px: 1.5, pb: 1, overflowY: "auto" }}>
-          <GroupedNav path={path} onNavigate={() => setMore(false)} />
-        </Box>
-      </Drawer>
+      {/* Material 3 navigation bar + "More" bottom sheet: phones and portrait tablets */}
+      <NavBar items={barItems} moreActive={!onBar} moreOpen={more} onMore={() => setMore(true)} />
+      <MoreSheet open={more} onOpen={() => setMore(true)} onClose={() => setMore(false)} path={path} />
     </Box>
   );
 }

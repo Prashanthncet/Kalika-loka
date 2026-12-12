@@ -176,3 +176,24 @@ export function sanitizeOrderItem(raw: { sentence?: string; hint?: string }, lev
   if (n < 4 || n > 14) return null;
   return { id, level, sentence, hint: (raw.hint ?? "").trim() || "Find the subject first." };
 }
+
+/** Choice games (Fill the Gap, Word Sprint, Say It Right): case-, space- and apostrophe-insensitive match with the bank answer. */
+export const normChoice = (s: string) =>
+  s
+    .normalize("NFC")
+    .toLowerCase()
+    .replace(/[’‘]/g, "'")
+    .replace(/[“”]/g, '"')
+    .replace(/\s+/g, " ")
+    .trim();
+export function gradeChoice(item: { answer: string }, choice: string | undefined) {
+  return typeof choice === "string" && normChoice(choice) === normChoice(item.answer);
+}
+
+/** Spell Bee: the typed word, ignoring case and surrounding/extra spaces; `alt` holds other accepted spellings. */
+export const normSpelling = (s: string) => s.normalize("NFC").toLowerCase().replace(/\s+/g, " ").trim();
+export function gradeSpell(item: { word: string; alt?: string[] }, typed: string | undefined) {
+  if (typeof typed !== "string") return false;
+  const t = normSpelling(typed);
+  return !!t && [item.word, ...(item.alt ?? [])].some((w) => normSpelling(w) === t);
+}

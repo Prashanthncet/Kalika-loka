@@ -2,7 +2,7 @@ import { z } from "zod";
 import { HttpError, limitOrThrow, route } from "@/lib/api";
 import type { Level } from "@/lib/games/bank";
 import { sanitizeErrorItem, sanitizeOrderItem } from "@/lib/games/grade";
-import { detectiveView, gameParam, orderView } from "@/lib/games/rounds";
+import { detectiveView, GAME_META, gameParam, orderView } from "@/lib/games/rounds";
 import { chatJson, LlmOutputError } from "@/lib/providers/llm";
 
 const DetectiveSchema = z.object({ items: z.array(z.object({ sentence: z.string(), wrong: z.string(), fix: z.string().default(""), correct: z.string().default(""), why: z.string() })).max(8) });
@@ -22,6 +22,7 @@ Reply with ONLY JSON: {"items":[{"sentence": string, "hint": string (a short gra
 export const POST = route({}, async ({ user, params }) => {
   const game = gameParam(params.game);
   if (game === "pairs") throw new HttpError(400, "not_supported", "Vocabulary Pairs uses your own words, so it needs no AI.");
+  if (game !== "detective" && game !== "order") throw new HttpError(400, "not_supported", `${GAME_META[game].title} is played only from its hand-checked bank, so it has no AI rounds.`);
   limitOrThrow(`game-ai:${user._id}`, 4, 60_000);
   const level = user.level as Level;
   const stamp = Date.now().toString(36);

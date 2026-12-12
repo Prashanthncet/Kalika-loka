@@ -43,7 +43,7 @@ export function SkillBars({ result, dark }: { result: PlacementResult; dark?: bo
       ))}
       <Stack direction="row" sx={{ justifyContent: "space-between", px: "2px" }} aria-hidden>
         {CEFR.map((c) => (
-          <Typography key={c} className="mono" sx={{ fontSize: 10.5, opacity: 0.55, width: `${100 / CEFR.length}%`, textAlign: "center" }}>
+          <Typography key={c} className="mono" sx={{ fontSize: 11, opacity: 0.55, width: `${100 / CEFR.length}%`, textAlign: "center" }}>
             {c}
           </Typography>
         ))}

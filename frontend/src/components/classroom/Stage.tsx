@@ -8,6 +8,8 @@ import CheckRounded from "@mui/icons-material/CheckRounded";
 import CloseRounded from "@mui/icons-material/CloseRounded";
 import PanToolRounded from "@mui/icons-material/PanToolRounded";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { Portrait } from "@/components/art/Portrait";
+import type { PortraitName } from "@/components/art/names";
 import { CAST, gradeQuiz, type DiscussionScene, type QuizScene, type SlideScene, type Speaker, type WhiteboardScene } from "./lesson";
 
 /* Fixed "object" colours: a chalkboard is dark in both themes, chalk is cream. */
@@ -26,7 +28,9 @@ const AVATAR_BG: Record<Speaker, string> = {
   rohan: "#5a6f8f",
 };
 
-/** A person on stage: initials in a circle, a pulsing ring while speaking, three dots while thinking. */
+const PORTRAIT: Partial<Record<Speaker, PortraitName>> = { teacher: "kavya", arjun: "arjun", meera: "meera", rohan: "rohan" };
+
+/** A person on stage: an illustrated portrait (or "You"), a pulsing ring while speaking, three dots while thinking. */
 export function Person({ who, speaking, thinking, hand, size = 64, compact }: { who: Speaker; speaking?: boolean; thinking?: boolean; hand?: boolean; size?: number; compact?: boolean }) {
   const reduce = useReducedMotion();
   const c = CAST[who];
@@ -57,9 +61,10 @@ export function Person({ who, speaking, thinking, hand, size = 64, compact }: { 
             boxShadow: speaking ? `0 0 0 3px ${STAGE_ACCENT}, 0 12px 30px -10px rgba(226,147,88,.7)` : "0 10px 24px -14px rgba(0,0,0,.8)",
             border: who === "student" ? "1px dashed rgba(255,255,255,.35)" : "none",
             transition: "box-shadow 250ms",
+            overflow: "hidden",
           }}
         >
-          {c.initials}
+          {PORTRAIT[who] ? <Portrait name={PORTRAIT[who]} speaking={speaking} /> : c.initials}
         </Box>
         {hand && (
           <Box component={motion.span} initial={{ y: 6, opacity: 0 }} animate={{ y: 0, opacity: 1 }} sx={{ position: "absolute", top: -8, right: -8, width: 26, height: 26, borderRadius: "50%", bgcolor: STAGE_ACCENT, display: "grid", placeItems: "center" }}>

@@ -15,6 +15,7 @@ import { motion } from "motion/react";
 import CreateClass from "@/components/classroom/CreateClass";
 import DebateRoom from "@/components/classroom/Debate";
 import { EmptyState, ErrorRetry, Eyebrow, LoadingBlock, PageHeader, Tag } from "@/components/ui";
+import { SectionArt } from "@/components/art/SectionArt";
 import { api, useApi } from "@/lib/client";
 
 type LessonCard = { id: string; title: string; topic: string; level: string; status: string; scenes: number; ready: number; sceneTypes: string[]; progress: number; sourceTitle?: string; updatedAt: string };
@@ -37,7 +38,7 @@ function Library() {
   return (
     <>
       <title>AI Classroom · Kalika Loka</title>
-      <PageHeader
+      <PageHeader art={<SectionArt name="classroom" />}
         eyebrow="AI Classroom"
         title="A class that waits"
         accent="for you"

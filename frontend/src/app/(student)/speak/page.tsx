@@ -4,6 +4,7 @@ import ScenarioGallery from "@/components/speak/ScenarioGallery";
 import SpeakSession from "@/components/speak/SpeakSession";
 import type { Scenario } from "@/components/speak/types";
 import { EmptyState, ErrorRetry, LoadingBlock, PageHeader } from "@/components/ui";
+import { SectionArt } from "@/components/art/SectionArt";
 import { useApi } from "@/lib/client";
 
 export default function Page() {
@@ -21,7 +22,7 @@ export default function Page() {
   return (
     <>
       <title>Role-play · Kalika Loka</title>
-      <PageHeader eyebrow="Speak · Role-play" title="Real situations," accent="real English." subtitle="Pick a scene, read your goal, then talk it through by voice or by typing. At the end you get a short report and the phrases you could have used." />
+      <PageHeader art={<SectionArt name="speak" />} eyebrow="Speak · Role-play" title="Real situations," accent="real English." subtitle="Pick a scene, read your goal, then talk it through by voice or by typing. At the end you get a short report and the phrases you could have used." />
       {(scenarios.loading || me.loading) && <LoadingBlock rows={4} />}
       {scenarios.error && <ErrorRetry error={scenarios.error} onRetry={scenarios.reload} />}
       {scenarios.data && scenarios.data.scenarios.length === 0 && <EmptyState title="No scenes yet" text="Your teacher has not published any role-plays." />}

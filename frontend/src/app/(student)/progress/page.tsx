@@ -8,6 +8,7 @@ import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import ArrowForwardRounded from "@mui/icons-material/ArrowForwardRounded";
 import { Empty, ErrorRetry, Eyebrow, LoadingBlock, PageHeader, Panel, Stat, Tag } from "@/components/ui";
+import { SectionArt } from "@/components/art/SectionArt";
 import { label, useApi } from "@/lib/client";
 
 type Summary = {
@@ -38,7 +39,7 @@ export default function Page() {
   return (
     <>
       <title>Progress · Kalika Loka</title>
-      <PageHeader eyebrow="Progress" title="Evidence," accent="not guesses." subtitle="What your practice shows, skill by skill." />
+      <PageHeader art={<SectionArt name="progress" />} eyebrow="Progress" title="Evidence," accent="not guesses." subtitle="What your practice shows, skill by skill." />
       {loading && <LoadingBlock rows={4} />}
       {error && <ErrorRetry error={error} onRetry={reload} />}
       {data && skills && (

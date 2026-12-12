@@ -12,6 +12,7 @@ import type { SxProps, Theme } from "@mui/material/styles";
 import ArrowOutwardRounded from "@mui/icons-material/ArrowOutwardRounded";
 import { motion } from "motion/react";
 import type { ApiError } from "@/lib/client";
+import { EmptyArt } from "./art/EmptyArt";
 
 /* ───────────────────────── Editorial building blocks ─────────────────────────
  * The look: an eyebrow (small spaced caps), a heavy headline with a serif-italic accent,
@@ -38,8 +39,57 @@ export function Title({ children, accent, variant = "h2", component, sx }: { chi
   );
 }
 
-/** Page header: eyebrow, title with optional accent, subtitle, actions on the right. */
-export function PageHeader({ title, accent, eyebrow, subtitle, action }: { title: string; accent?: string; eyebrow?: string; subtitle?: React.ReactNode; action?: React.ReactNode }) {
+/**
+ * Page header: eyebrow, title with optional accent, subtitle, actions on the right.
+ * `art` (e.g. `<SectionArt name="talk" />`) sits on the right on desktop (~200px tall) and as a small
+ * picture beside the title on phones; actions then move under the subtitle.
+ */
+export function PageHeader({ title, accent, eyebrow, subtitle, action, art }: { title: string; accent?: string; eyebrow?: string; subtitle?: React.ReactNode; action?: React.ReactNode; art?: React.ReactNode }) {
+  if (art) {
+    const rows = (wide: boolean) => ['"head art"', subtitle ? (wide ? '"sub art"' : '"sub sub"') : "", action ? (wide ? '"act art"' : '"act act"') : ""].filter(Boolean).join(" ");
+    return (
+      <Box
+        component={motion.div}
+        initial={{ opacity: 0, y: 14 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+        sx={{
+          display: "grid",
+          gridTemplateColumns: "minmax(0,1fr) auto",
+          gridTemplateAreas: { xs: rows(false), md: rows(true) },
+          gridTemplateRows: { md: `1fr${subtitle ? " auto" : ""}${action ? " auto" : ""}` },
+          columnGap: { xs: 1.5, sm: 3, md: 6 },
+          rowGap: { xs: 1.5, md: 1.5 },
+          alignItems: "end",
+          mb: { xs: 3, md: 4 },
+          mt: { xs: 0.5, md: 0 },
+        }}
+      >
+        <Stack spacing={1.25} sx={{ gridArea: "head", minWidth: 0, alignSelf: { xs: "center", md: "end" } }}>
+          {eyebrow && <Eyebrow>{eyebrow}</Eyebrow>}
+          <Title variant="h2" component="h1" accent={accent}>
+            {title}
+          </Title>
+        </Stack>
+        {subtitle && (
+          <Typography color="text.secondary" sx={{ gridArea: "sub", maxWidth: 620, fontSize: { xs: 15, md: 16 } }}>
+            {subtitle}
+          </Typography>
+        )}
+        {action && <Box sx={{ gridArea: "act", justifySelf: "start", mt: { md: 0.5 } }}>{action}</Box>}
+        <Box
+          component={motion.div}
+          initial={{ opacity: 0, scale: 0.94 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ duration: 0.6, delay: 0.12, ease: [0.22, 1, 0.36, 1] }}
+          aria-hidden
+          sx={{ gridArea: "art", alignSelf: { xs: "center", md: "end" }, width: { xs: 112, sm: 150, md: 228, lg: 252 }, aspectRatio: "6 / 5", mr: { xs: -1, md: 0 }, pointerEvents: "none" }}
+        >
+          {art}
+        </Box>
+      </Box>
+    );
+  }
   return (
     <Stack component={motion.div} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }} direction={{ xs: "column", md: "row" }} spacing={2.5} sx={{ justifyContent: "space-between", alignItems: { md: "flex-end" }, mb: { xs: 3, md: 4.5 }, mt: { xs: 1, md: 1.5 } }}>
       <Stack spacing={1.25} sx={{ minWidth: 0 }}>
@@ -164,10 +214,15 @@ export function Thinking({ label = "Thinking", note }: { label?: string; note?: 
   );
 }
 
-/** Empty state with a serif line and an optional action. */
-export function EmptyState({ title, text, action }: { title: string; text?: string; action?: React.ReactNode }) {
+/** Empty state with an illustration, a serif line and an optional action. `art={false}` hides the picture. */
+export function EmptyState({ title, text, action, art }: { title: string; text?: string; action?: React.ReactNode; art?: React.ReactNode | false }) {
   return (
-    <Box sx={{ py: { xs: 5, md: 7 }, px: 2, textAlign: "center", border: "1px dashed", borderColor: "divider", borderRadius: "20px" }}>
+    <Box sx={{ py: { xs: 4, md: 5.5 }, px: 2, textAlign: "center", border: "1px dashed", borderColor: "divider", borderRadius: "20px" }}>
+      {art !== false && (
+        <Box aria-hidden sx={{ width: { xs: 150, md: 184 }, aspectRatio: "4 / 3", mx: "auto", mb: 1.5 }}>
+          {art ?? <EmptyArt kind="empty" />}
+        </Box>
+      )}
       <Typography className="serif" sx={{ fontSize: { xs: 26, md: 32 }, lineHeight: 1.1 }}>
         {title}
       </Typography>

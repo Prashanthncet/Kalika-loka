@@ -19,7 +19,7 @@ import { Confetti, CountUp } from "@/components/motion";
 import { ErrorRetry, Eyebrow, Tag, Thinking } from "@/components/ui";
 import { api, ApiError } from "@/lib/client";
 
-export type GameId = "detective" | "order" | "pairs";
+export type GameId = "detective" | "order" | "pairs" | "gap" | "spell" | "sprint" | "polite";
 export const SECONDS_PER_ITEM = 20;
 
 /** Mirrors backend scoreRound so the live score matches what the server records. */
@@ -59,11 +59,11 @@ export function GameBar({ title, index, total, results, timed, seconds, limit, a
   return (
     <Stack spacing={1.5} sx={{ mb: { xs: 2.5, md: 3.5 } }}>
       <Stack direction="row" sx={{ alignItems: "center", gap: 1 }}>
-        <IconButton component={Link} href="/games" aria-label="Back to games" sx={{ ml: -1 }}>
+        <IconButton component={Link} href="/games" aria-label="Back to games" sx={{ ml: -1, display: { xs: "none", md: "inline-flex" } }}>
           <ArrowBackRounded />
         </IconButton>
         <Box sx={{ minWidth: 0, flex: 1 }}>
-          <Eyebrow sx={{ lineHeight: 1.4 }}>Games</Eyebrow>
+          <Eyebrow sx={{ lineHeight: 1.4, display: { xs: "none", md: "block" } }}>Games</Eyebrow>
           <Typography component="h1" sx={{ fontWeight: 800, fontSize: { xs: 20, md: 24 }, letterSpacing: "-0.03em", lineHeight: 1.1 }} noWrap>
             {title}
           </Typography>
@@ -113,7 +113,7 @@ export function GameBar({ title, index, total, results, timed, seconds, limit, a
 export function StartCard({ title, accent, how, timed, setTimed, onStart, loading, error, onRetry, note }: { title: string; accent: string; how: string[]; timed: boolean; setTimed: (v: boolean) => void; onStart: () => void; loading: boolean; error: ApiError | null; onRetry: () => void; note?: string }) {
   return (
     <Box component={motion.div} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45 }} sx={{ maxWidth: 620, mx: "auto", pt: { xs: 1, md: 4 } }}>
-      <IconButton component={Link} href="/games" aria-label="Back to games" sx={{ ml: -1, mb: 1 }}>
+      <IconButton component={Link} href="/games" aria-label="Back to games" sx={{ ml: -1, mb: 1, display: { xs: "none", md: "inline-flex" } }}>
         <ArrowBackRounded />
       </IconButton>
       <Eyebrow>Round of 8</Eyebrow>
