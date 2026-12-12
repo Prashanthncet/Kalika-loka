@@ -69,6 +69,15 @@ export const ed = {
 
 const EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
 
+/*
+ * Phone layer (Material 3). Everything below `md` (phones and portrait tablets) gets M3 sizes; desktop is untouched.
+ * PHONE = below md (900px), XS = below sm (600px). NAV = height of the M3 navigation bar (components/mobile/NavBar).
+ */
+const PHONE = "@media (max-width:899.95px)";
+const XS = "@media (max-width:599.95px)";
+const NAV = "max(80px, calc(64px + env(safe-area-inset-bottom)))";
+const M3_EMPHASIZED_DECEL = "cubic-bezier(0.05, 0.7, 0.1, 1)";
+
 export const theme = createTheme({
   cssVariables: { colorSchemeSelector: "class" },
   defaultColorScheme: "light",
@@ -125,10 +134,11 @@ export const theme = createTheme({
   shape: { borderRadius: 14 },
   typography: {
     fontFamily: fonts.sans,
-    h1: { fontSize: "clamp(2.4rem, 1.5rem + 3.6vw, 4.2rem)", fontWeight: 800, lineHeight: 0.98, letterSpacing: "-0.045em" },
-    h2: { fontSize: "clamp(1.9rem, 1.35rem + 2vw, 2.9rem)", fontWeight: 800, lineHeight: 1.02, letterSpacing: "-0.04em" },
-    h3: { fontSize: "clamp(1.45rem, 1.2rem + 0.9vw, 1.85rem)", fontWeight: 750, lineHeight: 1.12, letterSpacing: "-0.03em" },
-    h4: { fontSize: "1.35rem", fontWeight: 700, lineHeight: 1.2, letterSpacing: "-0.02em" },
+    // phones: M3 headline scale (headline large 32/40, medium 28/36, small 24/32, title large 22/28)
+    h1: { fontSize: "clamp(2.4rem, 1.5rem + 3.6vw, 4.2rem)", fontWeight: 800, lineHeight: 0.98, letterSpacing: "-0.045em", [PHONE]: { fontSize: "2rem", lineHeight: 1.25, letterSpacing: "-0.035em" } },
+    h2: { fontSize: "clamp(1.9rem, 1.35rem + 2vw, 2.9rem)", fontWeight: 800, lineHeight: 1.02, letterSpacing: "-0.04em", [PHONE]: { fontSize: "1.75rem", lineHeight: 1.2857, letterSpacing: "-0.03em" } },
+    h3: { fontSize: "clamp(1.45rem, 1.2rem + 0.9vw, 1.85rem)", fontWeight: 750, lineHeight: 1.12, letterSpacing: "-0.03em", [PHONE]: { fontSize: "1.5rem", lineHeight: 1.3333 } },
+    h4: { fontSize: "1.35rem", fontWeight: 700, lineHeight: 1.2, letterSpacing: "-0.02em", [PHONE]: { fontSize: "1.375rem", lineHeight: 1.2727 } },
     h5: { fontSize: "1.1rem", fontWeight: 650, lineHeight: 1.3, letterSpacing: "-0.01em" },
     h6: { fontSize: "1rem", fontWeight: 650, letterSpacing: "-0.005em" },
     subtitle1: { fontSize: "1.02rem", lineHeight: 1.6 },
@@ -157,6 +167,21 @@ export const theme = createTheme({
         "::-webkit-scrollbar": { width: 10, height: 10 },
         "::-webkit-scrollbar-thumb": { background: "rgba(139,129,120,.35)", borderRadius: 10, border: "3px solid transparent", backgroundClip: "content-box" },
         "@media (prefers-reduced-motion: reduce)": { "*, *::before, *::after": { animationDuration: "0.01ms !important", transitionDuration: "0.01ms !important" } },
+        // page transitions (app/(student)/template.tsx) and the M3 sheet entrance
+        "@keyframes kl-rise": { from: { opacity: 0, transform: "translateY(14px)" }, to: { opacity: 1, transform: "none" } },
+        "@keyframes kl-fade-through": { from: { opacity: 0, transform: "scale(0.985)" }, to: { opacity: 1, transform: "none" } },
+        "@keyframes kl-sheet-up": { from: { transform: "translateY(100%)" }, to: { transform: "none" } },
+        [PHONE]: {
+          // the sticky top app bar must not hide anchors or focused fields
+          html: { scrollPaddingTop: 72, scrollPaddingBottom: `calc(${NAV} + 16px)` },
+          // card inside a card: no second outline; the inner one becomes an M3 filled (tonal) card. Uses variables so
+          // a card with its own colour (espresso, accent) keeps it.
+          ":where(.MuiCard-root) .MuiCard-root": {
+            "--kl-card-bg": t.vars?.palette.surfaceContainer,
+            "--kl-card-line": "transparent",
+            "--kl-card-shadow": "none",
+          },
+        },
       }),
     },
     MuiButton: {
@@ -170,7 +195,7 @@ export const theme = createTheme({
           "&:active": { transform: "scale(0.97)" },
         },
         sizeLarge: { minHeight: 50, paddingInline: 28, fontSize: "1rem" },
-        sizeSmall: { minHeight: 34, paddingInline: 14 },
+        sizeSmall: { minHeight: 34, paddingInline: 14, [PHONE]: { minHeight: 40 } },
         outlined: ({ theme }) => ({ borderColor: theme.vars.palette.divider, color: theme.vars.palette.text.primary, "&:hover": { borderColor: theme.vars.palette.text.secondary, background: "transparent" } }),
       },
       variants: [
@@ -194,9 +219,9 @@ export const theme = createTheme({
       styleOverrides: {
         root: ({ theme }) => ({
           borderRadius: 20,
-          backgroundColor: theme.vars.palette.surfaceContainerLow,
-          border: `1px solid ${theme.vars.palette.divider}`,
-          boxShadow: "0 24px 48px -36px rgba(60,35,15,.35)",
+          backgroundColor: `var(--kl-card-bg, ${theme.vars.palette.surfaceContainerLow})`,
+          border: `1px solid var(--kl-card-line, ${theme.vars.palette.divider})`,
+          boxShadow: "var(--kl-card-shadow, 0 24px 48px -36px rgba(60,35,15,.35))",
           transition: `box-shadow 240ms ${EASE}, transform 240ms ${EASE}, border-color 200ms`,
         }),
       },
@@ -216,11 +241,49 @@ export const theme = createTheme({
     },
     MuiChip: {
       styleOverrides: {
-        root: { borderRadius: 100, fontWeight: 600 },
+        root: { borderRadius: 100, fontWeight: 600, "&.MuiChip-clickable": { [PHONE]: { height: 36 } } },
         outlined: ({ theme }) => ({ borderColor: theme.vars.palette.divider }),
       },
     },
-    MuiDialog: { styleOverrides: { paper: { borderRadius: 24 } } },
+    MuiDialog: {
+      styleOverrides: {
+        // phones: every dialog is an M3 bottom sheet (full width, 28px top corners, drag handle, slides up)
+        container: { [XS]: { alignItems: "flex-end" } },
+        paper: ({ theme }) => ({
+          borderRadius: 24,
+          [XS]: {
+            "&:not(.MuiDialog-paperFullScreen)": {
+              margin: 0,
+              width: "100%",
+              maxWidth: "100%",
+              maxHeight: "92dvh",
+              borderRadius: "28px 28px 0 0",
+              paddingTop: 16,
+              paddingBottom: "env(safe-area-inset-bottom)",
+              backgroundColor: theme.vars.palette.surfaceContainerLow,
+              animation: `kl-sheet-up 360ms ${M3_EMPHASIZED_DECEL}`,
+              "&::before": { content: '""', position: "absolute", top: 10, left: "50%", width: 32, height: 4, marginLeft: "-16px", borderRadius: 4, backgroundColor: theme.vars.palette.text.disabled, opacity: 0.6 },
+              "& .MuiDialogActions-root": { padding: "12px 16px 16px", gap: 8, flexWrap: "wrap" },
+            },
+          },
+        }),
+      },
+    },
+    // phones: notices sit above the navigation bar
+    MuiSnackbar: {
+      styleOverrides: {
+        root: {
+          [PHONE]: {
+            "&.MuiSnackbar-anchorOriginBottomCenter, &.MuiSnackbar-anchorOriginBottomLeft, &.MuiSnackbar-anchorOriginBottomRight": { bottom: `calc(${NAV} + 12px)`, left: 16, right: 16 },
+          },
+        },
+      },
+    },
+    MuiSnackbarContent: { styleOverrides: { root: { [PHONE]: { borderRadius: 12, minHeight: 48 } } } },
+    // phones: menus and popovers sized for touch
+    MuiMenu: { styleOverrides: { paper: { [PHONE]: { minWidth: 200, borderRadius: 16 } }, list: { [PHONE]: { paddingBlock: 8 } } } },
+    MuiMenuItem: { styleOverrides: { root: { [PHONE]: { minHeight: 48, fontSize: "0.95rem" } } } },
+    MuiPopover: { styleOverrides: { paper: { [PHONE]: { maxWidth: "calc(100% - 32px)" } } } },
     MuiAlert: { styleOverrides: { root: { borderRadius: 14, alignItems: "center" } } },
     MuiToggleButtonGroup: { styleOverrides: { root: { gap: 6, flexWrap: "wrap" }, grouped: { border: "1px solid !important", borderRadius: "100px !important" } } },
     MuiToggleButton: {
@@ -230,6 +293,7 @@ export const theme = createTheme({
           textTransform: "none",
           minHeight: 38,
           paddingInline: 16,
+          [PHONE]: { minHeight: 40 },
           fontWeight: 600,
           borderColor: `${theme.vars.palette.divider} !important`,
           color: theme.vars.palette.text.secondary,

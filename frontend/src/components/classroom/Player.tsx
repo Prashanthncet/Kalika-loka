@@ -362,7 +362,7 @@ function Classroom({ lesson, me }: { lesson: Lesson; me: Me | null }) {
       <Box sx={{ position: "sticky", bottom: { xs: "calc(80px + env(safe-area-inset-bottom))", md: 16 }, zIndex: 5, mt: 2 }}>
       {started && captionText && (
         <Box aria-hidden sx={{ display: { xs: "block", md: "none" }, mb: 0.75, px: 1.75, py: 1, borderRadius: "16px", bgcolor: "espresso", color: STAGE_TEXT, boxShadow: "0 12px 30px -18px rgba(0,0,0,.7)" }}>
-          <Typography sx={{ fontSize: 10.5, fontWeight: 800, letterSpacing: "0.14em", textTransform: "uppercase", color: STAGE_ACCENT }}>{captionWho ? CAST[captionWho].name : ""}</Typography>
+          <Typography sx={{ fontSize: 11, fontWeight: 800, letterSpacing: "0.14em", textTransform: "uppercase", color: STAGE_ACCENT }}>{captionWho ? CAST[captionWho].name : ""}</Typography>
           <Typography className={current?.lang === "kn" && !ask.streaming ? "kn" : "serif"} sx={{ fontSize: 15.5, lineHeight: 1.3, color: STAGE_TEXT, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>
             {captionText}
           </Typography>

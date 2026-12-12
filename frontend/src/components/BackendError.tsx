@@ -5,11 +5,15 @@ import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import RefreshRounded from "@mui/icons-material/RefreshRounded";
 import { Eyebrow, Panel, Title } from "./ui";
+import { EmptyArt } from "./art/EmptyArt";
 
 /** Shown when the API (or its database) cannot be reached, instead of a blank crash page. */
 export default function BackendError({ reset }: { error?: Error; reset: () => void }) {
   return (
-    <Stack spacing={3} sx={{ maxWidth: 640, mx: "auto", py: { xs: 5, md: 9 }, px: 2 }}>
+    <Stack spacing={3} sx={{ maxWidth: 640, mx: "auto", py: { xs: 4, md: 7 }, px: 2 }}>
+      <Box aria-hidden sx={{ width: { xs: 200, md: 260 }, aspectRatio: "4 / 3", ml: -1.5 }}>
+        <EmptyArt kind="offline" />
+      </Box>
       <Box>
         <Eyebrow>Connection problem</Eyebrow>
         <Title variant="h2" component="h1" accent="learning server." sx={{ mt: 1 }}>

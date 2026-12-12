@@ -10,6 +10,7 @@ import Typography from "@mui/material/Typography";
 import ArrowForwardRounded from "@mui/icons-material/ArrowForwardRounded";
 import { Reveal } from "@/components/motion";
 import { ErrorRetry, Eyebrow, LoadingBlock, PageHeader, Panel, Tag, Title } from "@/components/ui";
+import { SectionArt } from "@/components/art/SectionArt";
 import CalendarPanel from "@/components/path/CalendarPanel";
 import CefrCard from "@/components/path/CefrCard";
 import MasteryMap from "@/components/path/MasteryMap";
@@ -41,7 +42,7 @@ export default function Page() {
   return (
     <>
       <title>My path · Kalika Loka</title>
-      <PageHeader eyebrow="My path" title="Your" accent="path" subtitle="Find your level, follow a plan made for your goal, and watch the map fill in as you master each topic." />
+      <PageHeader art={<SectionArt name="path" />} eyebrow="My path" title="Your" accent="path" subtitle="Find your level, follow a plan made for your goal, and watch the map fill in as you master each topic." />
       {loading && !data && <LoadingBlock rows={3} />}
       {error && <ErrorRetry error={error} onRetry={reload} />}
       {data && (

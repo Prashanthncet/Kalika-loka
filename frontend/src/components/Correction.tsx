@@ -46,7 +46,7 @@ export function Thumbs({ kind, refId }: { kind: "tutor" | "translate" | "speakin
 }
 
 const Label = ({ children }: { children: React.ReactNode }) => (
-  <Typography variant="overline" component="p" sx={{ color: "text.disabled", lineHeight: 1.4, fontSize: "0.66rem" }}>
+  <Typography variant="overline" component="p" sx={{ color: "text.disabled", lineHeight: 1.4, fontSize: 11 }}>
     {children}
   </Typography>
 );

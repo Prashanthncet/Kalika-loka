@@ -20,6 +20,7 @@ import SessionReport from "@/components/talk/SessionReport";
 import TalkSetup, { type RecentTalk, type TopicKey } from "@/components/talk/TalkSetup";
 import type { Focus, TalkReply, TalkReport, UiTurn } from "@/components/talk/types";
 import { ErrorRetry, LoadingBlock, PageHeader, Tag, Thinking } from "@/components/ui";
+import { SectionArt } from "@/components/art/SectionArt";
 import { api, ApiError, useApi } from "@/lib/client";
 import { useMicLevel, useSpeechRecognition } from "@/lib/speech";
 import { useStream } from "@/lib/stream";
@@ -147,7 +148,7 @@ export default function TalkPage() {
   if (!session)
     return (
       <>
-        <PageHeader eyebrow="Talk" title="Just talk," accent="out loud" subtitle="A calm, voice-first conversation. Speak, listen, and get one clear correction at a time — with a short review at the end." />
+        <PageHeader art={<SectionArt name="talk" />} eyebrow="Talk" title="Just talk," accent="out loud" subtitle="A calm, voice-first conversation. Speak, listen, and get one clear correction at a time — with a short review at the end." />
         {startError && (
           <Box sx={{ mb: 2 }}>
             <ErrorRetry error={startError} onRetry={start} />

@@ -6,55 +6,32 @@ import Grid from "@mui/material/Grid";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import ArrowForwardRounded from "@mui/icons-material/ArrowForwardRounded";
+import VolumeUpRounded from "@mui/icons-material/VolumeUpRounded";
+import { GameArt } from "@/components/art/GameArt";
 import { ErrorRetry, LoadingBlock, PageHeader } from "@/components/ui";
 import { useApi } from "@/lib/client";
 
-type Game = { id: "detective" | "order" | "pairs"; title: string; blurb: string; best: number; plays: number; bestCombo: number };
+type Game = { id: "detective" | "order" | "pairs" | "gap" | "spell" | "sprint" | "polite"; title: string; blurb: string; best: number; plays: number; bestCombo: number };
 type Hub = { xpPerRound: number; games: Game[] };
 
 const LOOK: Record<Game["id"], { tone: "espresso" | "accent" | "paper"; accent: string; lead: string }> = {
   detective: { tone: "espresso", accent: "Detective", lead: "Error" },
   order: { tone: "accent", accent: "Order", lead: "Sentence" },
   pairs: { tone: "paper", accent: "Pairs", lead: "Vocabulary" },
+  gap: { tone: "espresso", accent: "Gap", lead: "Fill the" },
+  spell: { tone: "paper", accent: "Bee", lead: "Spell" },
+  sprint: { tone: "accent", accent: "Sprint", lead: "Word" },
+  polite: { tone: "espresso", accent: "Right", lead: "Say It" },
 };
 
-/** Small pictures of each game, drawn with type and tiles (no images). */
-function Art({ id }: { id: Game["id"] }) {
-  const tile = { px: 1.25, py: 0.6, borderRadius: "10px", fontWeight: 700, fontSize: 15, border: "1.5px solid", display: "inline-block" } as const;
-  if (id === "detective")
-    return (
-      <Typography sx={{ fontSize: { xs: 22, md: 24 }, fontWeight: 700, letterSpacing: "-0.02em", lineHeight: 1.35 }}>
-        I am{" "}
-        <Box component="span" sx={{ textDecoration: "line-through", textDecorationColor: "#e29358", textDecorationThickness: 3, opacity: 0.6 }}>
-          having
-        </Box>{" "}
-        <Box component="span" className="serif" sx={{ color: "#e29358", fontWeight: 400 }}>
-          have
-        </Box>{" "}
-        two brothers.
-      </Typography>
-    );
-  if (id === "order")
-    return (
-      <Stack direction="row" sx={{ gap: 0.75, flexWrap: "wrap" }}>
-        {["college", "I", "to", "go"].map((w, i) => (
-          <Box key={w} component={motion.span} initial={{ rotate: 0 }} animate={{ rotate: [-4, 3, -2, 5][i] }} transition={{ type: "spring", stiffness: 200, damping: 10, delay: 0.3 + i * 0.08 }} sx={{ ...tile, bgcolor: "paperRaised", borderColor: "primary.main", color: "text.primary" }}>
-            {w}
-          </Box>
-        ))}
-      </Stack>
-    );
-  return (
-    <Stack direction="row" sx={{ gap: 1 }}>
-      <Box sx={{ ...tile, width: 64, height: 76, display: "grid", placeItems: "center", bgcolor: "espresso", color: "#e29358", borderColor: "transparent" }}>
-        <span className="serif" style={{ fontSize: 26, fontWeight: 400 }}>
-          ಕ
-        </span>
-      </Box>
-      <Box sx={{ ...tile, width: 64, height: 76, display: "grid", placeItems: "center", bgcolor: "paperRaised", borderColor: "primary.main", fontSize: 14 }}>brave</Box>
-      <Box sx={{ ...tile, width: 64, height: 76, display: "grid", placeItems: "center", bgcolor: "sage.soft", borderColor: "sage.main", color: "sage.main", fontSize: 11, lineHeight: 1.2, fontWeight: 600, p: 0.75 }}>not afraid</Box>
-    </Stack>
-  );
+/**
+ * Grid spans that keep every row full: with 7 games the first and last tiles are wide on desktop
+ * (8 + 4 | 4 + 4 + 4 | 4 + 8), and on tablets an odd last tile takes the whole row.
+ */
+function span(i: number, n: number) {
+  const md = n % 3 === 1 && n > 3 ? (i === 0 || i === n - 1 ? 8 : 4) : n % 3 === 2 && i >= n - 2 ? 6 : 4;
+  const sm = n % 2 === 1 && i === n - 1 ? 12 : 6;
+  return { xs: 12, sm, md };
 }
 
 function GameTile({ g, index }: { g: Game; index: number }) {
@@ -87,8 +64,8 @@ function GameTile({ g, index }: { g: Game; index: number }) {
         <Typography variant="overline" sx={{ color: dark ? "#e29358" : "primary.main" }}>
           Game {index + 1}
         </Typography>
-        <Box sx={{ mt: 2.5, mb: { xs: 2, md: 3 }, minHeight: { md: 80 } }}>
-          <Art id={g.id} />
+        <Box sx={{ mt: 1.5, mb: { xs: 1.5, md: 2 }, mx: -1, maxWidth: 340 }}>
+          <GameArt id={g.id} tone={look.tone} />
         </Box>
         <Box sx={{ flex: 1 }} />
         <Typography sx={{ fontSize: { xs: 30, md: 34 }, fontWeight: 800, letterSpacing: "-0.04em", lineHeight: 1.05 }}>
@@ -136,8 +113,8 @@ export default function Page() {
       {hub.error && <ErrorRetry error={hub.error} onRetry={hub.reload} />}
       {hub.data && (
         <Grid container spacing={{ xs: 2, md: 2.5 }}>
-          {hub.data.games.map((g, i) => (
-            <Grid key={g.id} size={{ xs: 12, md: 4 }}>
+          {hub.data.games.map((g, i, all) => (
+            <Grid key={g.id} size={span(i, all.length)}>
               <GameTile g={g} index={i} />
             </Grid>
           ))}

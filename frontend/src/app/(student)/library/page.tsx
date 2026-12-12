@@ -12,6 +12,7 @@ import DocCard from "@/components/library/DocCard";
 import { SAMPLE_ARTICLE } from "@/components/library/sample";
 import type { LibDoc } from "@/components/library/types";
 import { Divider, ErrorRetry, Eyebrow, LoadingBlock, PageHeader, Panel } from "@/components/ui";
+import { SectionArt } from "@/components/art/SectionArt";
 import { api, ApiError, useApi } from "@/lib/client";
 
 type List = { items: LibDoc[]; supportLanguage: "kn" | "en" };
@@ -66,7 +67,7 @@ export default function Page() {
   return (
     <>
       <title>Library · Kalika Loka</title>
-      <PageHeader
+      <PageHeader art={<SectionArt name="library" />}
         eyebrow="Library"
         title="Your own study"
         accent="shelf"

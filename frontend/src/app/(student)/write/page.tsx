@@ -5,6 +5,7 @@ import CoachMode from "@/components/write/CoachMode";
 import FeedbackMode from "@/components/write/FeedbackMode";
 import { PillTabs } from "@/components/write/Surface";
 import { PageHeader } from "@/components/ui";
+import { SectionArt } from "@/components/art/SectionArt";
 
 type Mode = "coach" | "feedback";
 
@@ -13,7 +14,7 @@ export default function Page() {
   return (
     <>
       <title>Writing · Kalika Loka</title>
-      <PageHeader
+      <PageHeader art={<SectionArt name="write" />}
         eyebrow="Writing studio"
         title="Write it yourself,"
         accent="with a coach beside you"

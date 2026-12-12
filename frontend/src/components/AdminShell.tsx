@@ -46,7 +46,7 @@ export function AdminMark() {
             Loka
           </Box>
         </Typography>
-        <Typography variant="overline" sx={{ display: "block", fontSize: 10, color: "text.secondary", mt: 0.25, lineHeight: 1.4 }}>
+        <Typography variant="overline" sx={{ display: "block", fontSize: 11, color: "text.secondary", mt: 0.25, lineHeight: 1.4 }}>
           Admin console
         </Typography>
       </Box>
