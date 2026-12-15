@@ -21,7 +21,8 @@ export const POST = route({}, async ({ req, user }) => {
   const type = file.type.split(";")[0];
   if (!MIME.includes(type)) throw new HttpError(415, "bad_audio_type", "Unsupported audio format.");
   if (file.size === 0 || file.size > MAX_BYTES) throw new HttpError(413, "audio_size", "Recording is empty or too long.");
-  const lang = form.get("language") === "kn" ? "kn" : "en";
+  const l = form.get("language");
+  const lang = l === "kn" || l === "te" || l === "hi" ? l : "en";
   const out = await transcribe(file, `rec.${type.split("/")[1] ?? "webm"}`, lang);
   return { transcript: out.text, language: out.language, durationSec: out.duration, confidence: out.confidence };
 });

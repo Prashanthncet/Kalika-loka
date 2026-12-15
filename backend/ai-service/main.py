@@ -38,7 +38,7 @@ PIPER_VOICE_EN = os.getenv("PIPER_VOICE_EN", "")  # optional fallback: path to a
 PIPER_VOICE_KN = os.getenv("PIPER_VOICE_KN", "")  # optional; no Kannada voice is bundled
 MAX_AUDIO_SECONDS = 90
 
-app = FastAPI(title="English Tutor AI service", version="0.2.0")
+app = FastAPI(title="Kalika-loka AI service", version="0.2.0")
 _lock = threading.Lock()
 _cache: dict[str, object] = {}
 
@@ -157,8 +157,8 @@ def _transcribe_kannada_conformer(path: str) -> dict:
 
 @app.post("/transcribe", dependencies=[Depends(auth)])
 async def transcribe(file: UploadFile = File(...), language: str = Form("en")) -> dict:
-    if language not in ("en", "kn"):
-        raise HTTPException(400, "language must be 'en' or 'kn'")
+    if language not in ("en", "kn", "te", "hi"):
+        raise HTTPException(400, "language must be one of en, kn, te, hi")
     use_conformer = language == "kn" and bool(INDIC_CONFORMER)
     model = None if use_conformer else _whisper()
     data = await file.read()
@@ -225,11 +225,11 @@ def tts(body: TtsIn) -> Response:
             return Response(_kokoro_wav(body.text, body.voice or KOKORO_VOICE), media_type="audio/wav")
         except Exception:  # e.g. espeak-ng missing: fall through to Piper instead of failing the lesson
             pass
-    voice = PIPER_VOICE_KN if body.lang == "kn" else PIPER_VOICE_EN
+    voice = PIPER_VOICE_KN if body.lang == "kn" else ("" if body.lang != "en" else PIPER_VOICE_EN)
     if not voice or not Path(voice).exists():
         hint = (
-            "no Kannada voice is configured; the app falls back to the browser voice"
-            if body.lang == "kn"
+            "no voice for this language is configured; the app falls back to the browser voice"
+            if body.lang != "en"
             else "pip install kokoro soundfile and install espeak-ng, or set PIPER_VOICE_EN"
         )
         raise unavailable("Text-to-speech", hint)

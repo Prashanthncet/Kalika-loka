@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { TutorResponseSchema } from "../contracts";
+import { LANGS, nativeStyle, type NativeLang } from "../languages";
 import type { ChatMsg } from "../providers/llm";
 
 /**
@@ -11,23 +13,21 @@ export type RolePlayLearner = { level: string; goal: string; supportLanguage?: s
 export type RolePlayScenario = { title: string; persona: string; goal?: string };
 
 const SHAPE = `Reply with ONLY one JSON object with these keys, in this order:
-{"reply": string, "original": string, "corrected": string, "natural_alternative": string,
- "issues": [{"category": string, "span": string, "replacement": string, "explanation_simple": string, "example": string}],
- "encouragement": string, "kannada_hint": string, "confidence": "high"|"medium"|"low"}`;
+{"original": string, "corrected": string, "issues": [{"category": string, "span": string, "replacement": string, "explanation_simple": string, "example": string}],
+ "native_hint": string, "reply": string, "natural_alternative": string, "encouragement": string, "confidence": "high"|"medium"|"low"}`;
 
 const RULES = `You are acting in an English speaking role-play with a college student in India who is learning English. Never shame the learner.
 - Stay in character. "reply" is your in-character answer: 1-3 short sentences ending with ONE short question that moves the conversation towards the goal.
 - Keep language simple and matched to the learner's level.
-- "original" is the learner's last message; "corrected" fixes real errors only ("" if it was fine); "natural_alternative" is how a fluent speaker would say it in this situation.
-- Do NOT over-correct informal but acceptable English or valid Indian English.
-- "issues": at most 3 real errors, most important first. Each needs a category (verb_tense, article, preposition, subject_verb_agreement, word_choice, spelling, politeness ...), the wrong span, the replacement, a simple explanation and one short example. Empty list if none.
+- The learner's message is SPEECH turned into text. NEVER correct capital letters, punctuation or spelling: they come from the speech engine, not the learner. Only correct how they SPEAK: grammar, wrong or missing words, word order.
+- "original" is the learner's last message; "corrected" is the whole message with ONLY the real speaking errors fixed ("" if it was fine); "natural_alternative" is how a fluent speaker would say it in this situation.
+- Do NOT over-correct informal but acceptable English or valid Indian English. A short but correct answer is fine.
+- "issues": at most 3 real errors, most important first. Each needs a category (verb_tense, article, preposition, subject_verb_agreement, word_choice, missing_word, word_order, politeness), the wrong span, the replacement, a simple explanation and one short example. Empty list if none.
 - If the learner writes in Kannada or mixes languages, answer in English and help them say it in English.`;
 
-export function rolePlaySystem(sc: RolePlayScenario, l: RolePlayLearner) {
-  const kn =
-    l.supportLanguage === "kn"
-      ? '"kannada_hint": 1 short sentence in Kannada script explaining the main correction, or "" if not needed.'
-      : 'Set "kannada_hint" to "".';
+export function rolePlaySystem(sc: RolePlayScenario, l: RolePlayLearner, lang: NativeLang = "kn") {
+  const L = LANGS[lang];
+  const kn = `"native_hint": when "issues" is not empty, 1-2 short, simple sentences in ${L.name} (${L.name} script only) explaining the main mistake so the learner understands it; English words being corrected may stay in English. "" when there are no issues.\n${nativeStyle(lang)}`;
   return [
     RULES,
     `Scene: ${sc.title}. You play ${sc.persona}. The learner plays the other person in the scene (customer, student, candidate...). Speak only as your character, never as the learner.`,
@@ -67,6 +67,61 @@ Max 3 strengths and 3 focus areas, each under 15 words, simple language. next_st
     { role: "system", content: system },
     { role: "user", content: `Scene: ${sc.title}\nGoal: ${sc.goal || "Have a polite, clear conversation."}\n\nTranscript:\n${lines}` },
   ];
+}
+
+/** Role-play turn: the shared tutor shape plus an explanation in the learner's own language. */
+const txt = z.string().catch("").default("");
+const LenientIssue = z.object({ category: txt, span: txt, replacement: txt, explanation_simple: txt, example: txt });
+/** Forgiving on purpose: one malformed field must not throw away a whole spoken turn. */
+export const SpeakTurnSchema = TutorResponseSchema.extend({
+  reply: txt,
+  original: txt,
+  corrected: txt,
+  natural_alternative: txt,
+  encouragement: txt,
+  retry_prompt: txt,
+  native_hint: txt,
+  confidence: z.enum(["high", "medium", "low"]).catch("medium").default("medium"),
+  issues: z
+    .array(z.unknown())
+    .catch([])
+    .default([])
+    .transform((a) =>
+      a
+        .map((x) => LenientIssue.safeParse(x))
+        .flatMap((r) => (r.success ? [r.data] : []))
+        .filter((i) => i.span.trim() || i.replacement.trim())
+        .map((i) => ({ ...i, category: i.category || "other", explanation_simple: i.explanation_simple || "Say it this way." }))
+        .slice(0, 6),
+    ),
+});
+export type SpeakTurn = z.infer<typeof SpeakTurnSchema>;
+
+/* ───────────── Speaking-only corrections (pure) ───────────── */
+
+const NON_SPEAKING = /capital|punctuat|spelling|case|comma|full.?stop/i;
+
+/**
+ * Keeps only corrections about how the learner spoke. Drops capital-letter, punctuation and spelling "mistakes"
+ * (the text comes from speech recognition), and clears the corrected sentence and hint when nothing real is left.
+ */
+export function speakingOnly(r: SpeakTurn, said: string): SpeakTurn {
+  const issues = r.issues.filter((i) => !NON_SPEAKING.test(i.category) && normalisePhrase(i.span) !== normalisePhrase(i.replacement));
+  const corrected = r.corrected && normalisePhrase(r.corrected) !== normalisePhrase(said) ? r.corrected : "";
+  const natural = r.natural_alternative && normalisePhrase(r.natural_alternative) !== normalisePhrase(said) ? r.natural_alternative : "";
+  const real = issues.length > 0 && !!corrected;
+  return { ...r, issues: real ? issues : [], corrected: real ? corrected : "", natural_alternative: natural, native_hint: real ? r.native_hint : "", kannada_hint: "" };
+}
+
+/** Did the learner say the target sentence? Ignores case, punctuation and contractions; allows one tiny slip in long sentences. */
+export function saidTarget(target: string, said: string) {
+  const a = normalisePhrase(target).split(" ").filter(Boolean);
+  const b = normalisePhrase(said).split(" ").filter(Boolean);
+  if (!a.length || !b.length) return false;
+  if (a.join(" ") === b.join(" ")) return true;
+  const m: number[][] = Array.from({ length: a.length + 1 }, () => new Array(b.length + 1).fill(0));
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) m[i][j] = a[i - 1] === b[j - 1] ? m[i - 1][j - 1] + 1 : Math.max(m[i - 1][j], m[i][j - 1]);
+  return a.length >= 10 && m[a.length][b.length] / Math.max(a.length, b.length) >= 0.9;
 }
 
 /* ───────────── Phrase matching (pure) ───────────── */

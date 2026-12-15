@@ -10,6 +10,12 @@
   10 scenarios, a word bank, pronunciation targets) and creates the admin from `ADMIN_EMAIL` / `ADMIN_PASSWORD` (12+ characters).
 - Students: http://localhost:3500 (no login). Admin: http://localhost:3500/admin/login.
 
+## Free keys you need (only one)
+| Key | Where | Needed for |
+|---|---|---|
+| `LLM_API_KEY` (Groq, free, no card) | https://console.groq.com/keys | Everything AI: translation from Kannada/Telugu/Hindi, tutor, role-play, interview feedback, writing coach |
+Speech input and voices use the browser (Chrome or Edge; `kn-IN`, `te-IN`, `hi-IN`, `en-IN`), so they need no key. MongoDB: the dev database is embedded or your own Atlas free cluster (`MONGODB_URI`). Everything else in this file is an optional upgrade.
+
 ## AI: hosted by default, no local models
 Put a key in `backend/.env` and restart the backend:
 
@@ -17,7 +23,7 @@ Put a key in `backend/.env` and restart the backend:
 LLM_PROVIDER=openai
 LLM_BASE_URL=https://api.groq.com/openai/v1
 LLM_API_KEY=<your key>
-LLM_MODEL=llama-3.3-70b-versatile
+LLM_MODEL=openai/gpt-oss-120b
 ```
 
 | Option | Why |

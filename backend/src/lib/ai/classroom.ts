@@ -1,3 +1,4 @@
+import { isNativeLang, LANGS, nativeStyle, type NativeLang } from "../languages";
 import type { ChatMsg } from "../providers/llm";
 import type { OutlineScene, SceneType } from "../classroom/schema";
 
@@ -57,7 +58,7 @@ export const sceneMaxTokens = (t: SceneType) => MAX_TOKENS[t];
 export function sceneMessages(a: { lessonTitle: string; topic: string; scene: OutlineScene; index: number; total: number; outline: OutlineScene[]; learner: ClassLearner; source?: string }): ChatMsg[] {
   const plan = a.outline.map((s, i) => `${i + 1}. ${s.title}`).join("; ");
   return [
-    { role: "system", content: `${CAST}\nLearner level: ${a.learner.level}.\n${SHAPES[a.scene.type](a.learner)}` },
+    { role: "system", content: `${CAST}\nLearner level: ${a.learner.level}.\n${SHAPES[a.scene.type](a.learner)}${a.learner.supportLanguage === "kn" && a.scene.type !== "quiz" ? `\n${nativeStyle("kn")}` : ""}` },
     {
       role: "user",
       content: `Lesson: ${a.lessonTitle} (topic: ${a.topic}). Plan: ${plan}.
@@ -66,13 +67,27 @@ Write scene ${a.index + 1} of ${a.total}, a ${a.scene.type} titled "${a.scene.ti
   ];
 }
 
+/** Language of the student's help: their support language, Kannada when unset/English. */
+export const helpLang = (supportLanguage: string): NativeLang => (isNativeLang(supportLanguage) ? supportLanguage : "kn");
+
+/** Token budget for a teacher reply: Indic scripts cost many tokens, so the explain-in-language mode gets more. */
+export const teacherMaxTokens = (explainIn?: boolean) => (explainIn ? 1200 : 600);
+
 /** "Raise hand" question or a discussion answer, grounded in the current scene. */
-export function teacherMessages(a: { mode: "ask" | "discuss"; lessonTitle: string; sceneSummary: string; text: string; learner: ClassLearner }): ChatMsg[] {
-  const kn = a.learner.supportLanguage === "kn" ? " If it helps, end with one short line in Kannada script." : "";
-  const task =
-    a.mode === "ask"
-      ? `The student raised a hand and asked a question. Answer as Ms. Kavya in under 70 words with one example. If the question is off-topic, answer briefly and connect it back to the lesson.${kn}`
-      : `The student answered the discussion question. As Ms. Kavya, reply in under 70 words: praise one specific thing, gently fix at most 2 real English mistakes (quote the fix), and give one better way to say it.${kn}`;
+export function teacherMessages(a: { mode: "ask" | "discuss"; lessonTitle: string; sceneSummary: string; text: string; learner: ClassLearner; explainIn?: boolean }): ChatMsg[] {
+  const lang = helpLang(a.learner.supportLanguage);
+  const L = LANGS[lang];
+  const style = nativeStyle(lang);
+  const understand = `The student may write in English, ${L.name}, or another Indian language (speech-to-text): understand all of it.`;
+  const line = `then, on a new final line, ONE short natural spoken ${L.name} line (${L.name} script) that restates the key point.`;
+  let task: string;
+  if (a.mode === "discuss") {
+    task = `The student answered the discussion question (the answer may be partly in ${L.name}: gently show the English version). As Ms. Kavya, reply in English in under 70 words: praise one specific thing, gently fix at most 2 real English mistakes (quote the fix), and give one better way to say it; ${line}\n${understand}\n${style}`;
+  } else if (a.explainIn) {
+    task = `The student asked you to explain in ${L.name}. Reply as Ms. Kavya mostly in natural spoken ${L.name} (${L.name} script), friendly teacher voice, about 80-110 words. Give 1 everyday example from rural or college life (bus, canteen, mobile phone, farm, cricket, etc.). Keep the key English words in English (written as spoken) so the student learns them. Finish with one last line in English the student can repeat, exactly in this form: Say it in English: "<one simple sentence, one of the English sentences from your example>"\n${understand}\n${style}`;
+  } else {
+    task = `The student raised a hand and asked a question. Answer as Ms. Kavya in simple English, under 70 words, with one example that ties back to the current scene (if off-topic, answer briefly and connect it back to the lesson); ${line}\n${understand} Even if they asked in ${L.name}, give the English answer.\n${style}`;
+  }
   return [
     { role: "system", content: `${CAST}\nLearner level: ${a.learner.level}.\n${task}\nPlain text only, speak directly to the student.` },
     { role: "user", content: `Lesson: ${a.lessonTitle}\nCurrent scene: ${a.sceneSummary}\nStudent: ${a.text}` },

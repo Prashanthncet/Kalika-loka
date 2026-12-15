@@ -23,6 +23,7 @@ import { ErrorRetry, Eyebrow, FeatureTile, LoadingBlock, Panel, Tag, Title } fro
 import { label, useApi } from "@/lib/client";
 import { SectionArt } from "@/components/art/SectionArt";
 import PhoneHome, { type Today } from "@/components/mobile/PhoneHome";
+import MissionCard from "@/components/mission/MissionCard";
 
 type Me = { supportLanguage: "kn" | "en" };
 
@@ -132,6 +133,9 @@ export default function Page() {
               </Stack>
             )}
           </Box>
+
+          {/* Daily speaking mission (hidden if it cannot load) */}
+          <MissionCard />
 
           {/* Continue + today */}
           <Grid container spacing={2.5}>

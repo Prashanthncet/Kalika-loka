@@ -1,11 +1,12 @@
 export type TalkCorrection = { original: string; corrected: string; why: string; category?: string };
 export type TalkSlip = { category: string; original: string; corrected: string };
 export type TalkMetrics = { words: number; wpm: number | null; fillers: number; fillerWords: Record<string, number> };
-export type TalkReply = { reply: string; correction: TalkCorrection | null; natural: string; slips: TalkSlip[]; kannada_hint: string; metrics?: TalkMetrics; saved?: number };
+export type TalkTeach = { meaning: string; say_it: string; note?: string };
+export type TalkReply = { reply: string; teach: TalkTeach | null; repeat?: "correct" | "retry" | null; correction: TalkCorrection | null; natural: string; slips: TalkSlip[]; kannada_hint: string; metrics?: TalkMetrics; saved?: number };
 
 export type UiTurn =
-  | { role: "user"; text: string; spoken: boolean; metrics?: TalkMetrics; correction?: TalkCorrection | null; natural?: string; slips?: TalkSlip[] }
-  | { role: "assistant"; text: string; kannadaHint?: string };
+  | { role: "user"; text: string; spoken: boolean; lang?: string; metrics?: TalkMetrics; correction?: TalkCorrection | null; natural?: string; slips?: TalkSlip[] }
+  | { role: "assistant"; text: string; kannadaHint?: string; teach?: TalkTeach | null };
 
 export type TalkReport = {
   went_well: string;

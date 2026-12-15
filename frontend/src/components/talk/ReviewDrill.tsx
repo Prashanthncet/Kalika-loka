@@ -23,7 +23,8 @@ type DueItem = { id: string; category: string; original: string; explanation: st
 type Result = { grade: { result: "correct" | "close" | "wrong"; passed: boolean; note: string }; expected: string; explanation: string; mistake: { stage: number; mastered: boolean; nextReviewAt: string } };
 
 /** Review drill: fix each due sentence by typing or saying it; graded without the model, scheduled 1/3/7/14/30 days. */
-export default function ReviewDrill({ open, onClose, category, audioConsent }: { open: boolean; onClose: (changed: boolean) => void; category?: string; audioConsent: boolean }) {
+/** `onClose(changed, finished)`: `finished` is true once every due item was answered (or nothing was due). */
+export default function ReviewDrill({ open, onClose, category, audioConsent }: { open: boolean; onClose: (changed: boolean, finished: boolean) => void; category?: string; audioConsent: boolean }) {
   const phone = useMediaQuery("(max-width:600px)");
   const [items, setItems] = useState<DueItem[] | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
@@ -82,7 +83,7 @@ export default function ReviewDrill({ open, onClose, category, audioConsent }: {
   }
   const close = () => {
     sr.abort();
-    onClose(!!items && (i > 0 || !!res));
+    onClose(!!items && (i > 0 || !!res), !!items && (items.length === 0 || i >= items.length));
     setItems(null);
     setError(null);
   };

@@ -18,15 +18,16 @@ const FEMALE = /female|neerja|heera|veena|kalpana|swara|zira|aria|jenny|hazel|su
 
 export const canSpeak = () => typeof window !== "undefined" && "speechSynthesis" in window;
 
-function voices(lang: "en" | "kn") {
+type VLang = "en" | "kn" | "te" | "hi";
+function voices(lang: VLang) {
   if (!canSpeak()) return [];
   return window.speechSynthesis.getVoices().filter((v) => v.lang.toLowerCase().startsWith(lang));
 }
 
-export function voiceFor(speaker: Speaker, lang: "en" | "kn" = "en"): SpeechSynthesisVoice | undefined {
+export function voiceFor(speaker: Speaker, lang: VLang = "en"): SpeechSynthesisVoice | undefined {
   const spec = SPECS[speaker];
   const all = voices(lang);
-  if (lang === "kn") return all[0];
+  if (lang !== "en") return all[0];
   const gendered = all.filter((v) => (spec.female ? FEMALE.test(v.name) : !FEMALE.test(v.name)));
   const pool = gendered.length ? gendered : all;
   const indian = pool.filter((v) => /-in$/i.test(v.lang));
@@ -49,7 +50,8 @@ export function speakLine(line: Line, opts: { rate: number; muted: boolean; sign
     const lang = line.lang ?? "en";
     const spec = SPECS[line.speaker];
     const voice = !opts.muted && canSpeak() ? voiceFor(line.speaker, lang) : undefined;
-    const ms = lineSeconds(line.text, opts.rate) * 1000;
+    // A native line with no native voice stays on screen for at least 4 s so it can be read.
+    const ms = Math.max(lineSeconds(line.text, opts.rate) * 1000, lang !== "en" && !voice ? 4000 : 0);
     let done = false;
     let guard: ReturnType<typeof setTimeout> | undefined;
     const finish = () => {
@@ -73,7 +75,7 @@ export function speakLine(line: Line, opts: { rate: number; muted: boolean; sign
     u.voice = voice;
     u.lang = voice.lang;
     u.pitch = spec.pitch;
-    u.rate = Math.min(2, (lang === "kn" ? 0.9 : spec.rate) * opts.rate);
+    u.rate = Math.min(2, (lang !== "en" ? 0.9 : spec.rate) * opts.rate);
     u.onend = finish;
     u.onerror = finish;
     // Chrome sometimes never fires onend for long text: give up after twice the expected time.

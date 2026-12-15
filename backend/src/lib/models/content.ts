@@ -150,6 +150,7 @@ export const ACTIVITY_TYPES = [
   "classroom",
   "library",
   "drill",
+  "mission",
 ] as const;
 
 export const Activity = define<{ userId: Id; type: string; day: string; detail?: string }>(

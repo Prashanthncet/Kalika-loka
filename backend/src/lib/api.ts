@@ -39,7 +39,7 @@ type Opts = { aud?: Audience | null };
  * Return a plain object (-> JSON 200) or a Response for custom status.
  */
 export function route(opts: Opts, fn: (c: Ctx) => Promise<unknown>) {
-  return async (req: Request, ctx?: { params?: Promise<Record<string, string>> }) => {
+  return async (req: Request, ctx: { params: Promise<Record<string, string>> }) => {
     try {
       await connectDb();
       const aud = opts.aud === undefined ? "student" : opts.aud;

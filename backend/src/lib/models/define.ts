@@ -9,7 +9,10 @@ export type Id = Types.ObjectId;
 export type Doc<T> = T & { _id: Id; createdAt: Date; updatedAt: Date };
 
 export function define<T>(name: string, def: Record<string, unknown>, opts: SchemaOptions = { timestamps: true }, setup?: (s: Schema) => void): Model<Doc<T>> {
-  if (mongoose.models[name]) return mongoose.models[name] as unknown as Model<Doc<T>>;
+  if (mongoose.models[name]) {
+    if (process.env.NODE_ENV === "production") return mongoose.models[name] as unknown as Model<Doc<T>>;
+    mongoose.deleteModel(name); // development hot reload: pick up schema edits instead of keeping the stale model
+  }
   const schema = new Schema(def as never, opts as never);
   setup?.(schema);
   return mongoose.model(name, schema) as unknown as Model<Doc<T>>;

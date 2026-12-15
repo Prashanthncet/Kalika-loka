@@ -163,6 +163,8 @@ export const theme = createTheme({
         ".serif, em.serif": { fontFamily: fonts.serif, fontStyle: "italic", fontWeight: 400, letterSpacing: "-0.01em" },
         ".mono": { fontFamily: fonts.mono },
         ".kn, [lang='kn']": { fontFamily: fonts.kannada },
+        ".te, [lang='te']": { fontFamily: '"Noto Sans Telugu", "Nirmala UI", "Gautami", "Geist Variable", sans-serif' },
+        ".hi, [lang='hi']": { fontFamily: '"Noto Sans Devanagari", "Nirmala UI", "Mangal", "Geist Variable", sans-serif' },
         "h1 em, h2 em, h3 em": { fontFamily: fonts.serif, fontStyle: "italic", fontWeight: 400, letterSpacing: "-0.015em", color: t.vars?.palette.primary.main },
         "::-webkit-scrollbar": { width: 10, height: 10 },
         "::-webkit-scrollbar-thumb": { background: "rgba(139,129,120,.35)", borderRadius: 10, border: "3px solid transparent", backgroundClip: "content-box" },

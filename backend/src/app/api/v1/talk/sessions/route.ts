@@ -7,7 +7,7 @@ import { todaysFocus } from "@/lib/talk/focus";
 /** Start a Talk session. The opening question is fixed (no model call), personalised from memory when possible. */
 export const POST = route({}, async ({ req, user }) => {
   const body = z
-    .object({ topic: z.enum(["free", "my_day", "college", "career", "hobbies", "focus"]).default("free"), length: z.enum(["short", "normal"]).default("normal") })
+    .object({ topic: z.enum(["free", "my_day", "college", "career", "hobbies", "movies", "music", "gaming", "social", "tech", "food", "travel", "sports", "startup", "focus"]).default("free"), length: z.enum(["short", "normal"]).default("normal") })
     .parse(await req.json().catch(() => ({})));
   let topicLabel = TOPICS[body.topic]?.label ?? "Free talk";
   let opening = TOPICS[body.topic]?.opener ?? TOPICS.free.opener;

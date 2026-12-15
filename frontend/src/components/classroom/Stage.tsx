@@ -10,6 +10,7 @@ import PanToolRounded from "@mui/icons-material/PanToolRounded";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Portrait } from "@/components/art/Portrait";
 import type { PortraitName } from "@/components/art/names";
+import { splitScripts } from "./native";
 import { CAST, gradeQuiz, type DiscussionScene, type QuizScene, type SlideScene, type Speaker, type WhiteboardScene } from "./lesson";
 
 /* Fixed "object" colours: a chalkboard is dark in both themes, chalk is cream. */
@@ -90,7 +91,10 @@ export function Person({ who, speaking, thinking, hand, size = 64, compact }: { 
 }
 
 /** Caption strip under the stage, serif italic, with the speaker's name in small caps. */
-export function Caption({ who, text, lang, live }: { who?: Speaker; text: string; lang?: "en" | "kn"; live?: boolean }) {
+export function Caption({ who, text, lang, live }: { who?: Speaker; text: string; lang?: "en" | "kn" | "te" | "hi"; live?: boolean }) {
+  // Each paragraph gets its own script font: a reply can be an English sentence followed by a Kannada/Telugu line.
+  const parts = splitScripts(text).map((p) => (p.lang === "en" && lang && lang !== "en" ? { ...p, lang } : p));
+  const paras = parts.length ? parts : [{ text, lang: lang ?? "en" }];
   return (
     <Box aria-live="polite" sx={{ minHeight: { xs: 72, md: 64 }, px: { xs: 0.5, md: 1 }, display: "flex", gap: 1.5, alignItems: "baseline", flexWrap: "wrap" }}>
       {who && (
@@ -99,19 +103,28 @@ export function Caption({ who, text, lang, live }: { who?: Speaker; text: string
         </Typography>
       )}
       <AnimatePresence mode="wait">
-        <Typography
+        <Box
           key={text.slice(0, 40)}
-          component={motion.p}
+          component={motion.div}
           initial={{ opacity: 0, y: 6 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.25 }}
-          className={lang === "kn" ? "kn" : "serif"}
-          sx={{ m: 0, flex: "1 1 260px", fontSize: { xs: 18, md: 21 }, lineHeight: 1.35, color: STAGE_TEXT, fontStyle: lang === "kn" ? "normal" : undefined }}
+          sx={{ m: 0, flex: "1 1 260px", minWidth: 0, display: "flex", flexDirection: "column", gap: 0.75 }}
         >
-          {text}
-          {live && <Box component="span" sx={{ display: "inline-block", width: 8, height: 18, ml: 0.5, bgcolor: STAGE_ACCENT, verticalAlign: "text-bottom", animation: "kl-blink 1s steps(2) infinite", "@keyframes kl-blink": { "50%": { opacity: 0 } } }} />}
-        </Typography>
+          {paras.map((p, i) => (
+            <Typography
+              key={i}
+              component="p"
+              lang={p.lang}
+              className={p.lang === "en" ? "serif" : p.lang}
+              sx={{ m: 0, fontSize: { xs: 18, md: 21 }, lineHeight: p.lang === "en" ? 1.35 : 1.6, color: STAGE_TEXT, fontStyle: p.lang === "en" ? undefined : "normal", overflowWrap: "anywhere" }}
+            >
+              {p.text}
+              {live && i === paras.length - 1 && <Box component="span" sx={{ display: "inline-block", width: 8, height: 18, ml: 0.5, bgcolor: STAGE_ACCENT, verticalAlign: "text-bottom", animation: "kl-blink 1s steps(2) infinite", "@keyframes kl-blink": { "50%": { opacity: 0 } } }} />}
+            </Typography>
+          ))}
+        </Box>
       </AnimatePresence>
     </Box>
   );

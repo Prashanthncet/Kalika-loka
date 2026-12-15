@@ -1,5 +1,6 @@
 import type { ChatMsg } from "../providers/llm";
 import type { GrammarMatch } from "../providers/grammar";
+import { LANGS, NATIVE_LANGS, nativeStyle } from "../languages";
 
 export type Learner = { level: string; goal: string; supportLanguage: string };
 export type TutorMode = "explain" | "correct" | "questions" | "roleplay" | "free";
@@ -30,7 +31,7 @@ const MODE: Record<TutorMode, string> = {
 export function tutorSystem(mode: TutorMode, l: Learner, persona?: string) {
   const kn =
     l.supportLanguage === "kn"
-      ? "Provide a short 'kannada_hint' (1-2 sentences in Kannada script) explaining the main point. Use empty string if not needed."
+      ? `Provide a short 'kannada_hint' (1-2 sentences in Kannada script) explaining the main point. Use empty string if not needed.\n${nativeStyle("kn")}`
       : 'Set "kannada_hint" to an empty string.';
   return [RULES, MODE[mode], persona ? `Role: ${persona}` : "", `Learner level: ${l.level}. Goal: ${l.goal}.`, kn, SHAPE]
     .filter(Boolean)
@@ -55,15 +56,22 @@ export function tutorMessages(system: string, history: { role: "user" | "assista
   ];
 }
 
-export const TRANSLATE_SYSTEM = `You help Kannada-speaking college students learn English. Given Kannada text (and optionally a machine-translation draft), teach, do not just translate.
+const nativeStyleByName = (name: string) => {
+  const k = NATIVE_LANGS.find((c) => LANGS[c].name === name);
+  return k ? `\n${nativeStyle(k)}` : "";
+};
+
+export const translateSystem = (lang = "Kannada") => `You help ${lang}-speaking college students learn English. Given ${lang} text (and optionally a machine-translation draft), teach, do not just translate.
 Preserve the speaker's intent. NEVER add or change facts. If the source is ambiguous, pick the most likely meaning and say so in grammar_note.
 Reply with ONLY one JSON object:
 {"natural_english": string, "professional_english": string, "literal_meaning": string,
- "phrases": [{"kannada": string, "english": string}], "vocabulary": [{"word": string, "meaning": string, "kannada": string}],
+ "phrases": [{"source": string, "english": string}], "vocabulary": [{"word": string, "meaning": string, "native": string}],
  "grammar_note": string, "try_prompt": string}
 natural_english = what a fluent speaker would say in conversation; professional_english = suitable for an interview or email.
-phrases = phrase-by-phrase mapping (max 6). vocabulary = 3-4 useful English words with simple meaning and Kannada gloss. grammar_note = one short beginner-friendly point.
-try_prompt = a short instruction asking the learner to say it again in English.`;
+phrases = phrase-by-phrase mapping (max 6). vocabulary = 3-4 useful English words with simple meaning and a ${lang} gloss (${lang} script). phrases.source = the ${lang} words exactly as written. grammar_note = one short beginner-friendly point.
+try_prompt = a short instruction asking the learner to say it again in English.${nativeStyleByName(lang)}`;
+/** Kannada wording, kept for older imports. */
+export const TRANSLATE_SYSTEM = translateSystem("Kannada");
 
 export const WRITING_SYSTEM = `You are a writing coach for college students. Give feedback on the learner's text WITHOUT changing their meaning.
 Reply with ONLY one JSON object:

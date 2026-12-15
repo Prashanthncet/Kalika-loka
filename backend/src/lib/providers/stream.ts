@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { env } from "../env";
 import { ProviderError, providerFetch } from "./http";
-import { chat, type ChatMsg, LlmOutputError } from "./llm";
+import { chat, type ChatMsg, LlmOutputError, withFallback } from "./llm";
 
 /**
  * Streaming for a slow local model. A 4B model on a laptop CPU writes ~7 tokens/s, so a reply takes
@@ -14,7 +14,7 @@ import { chat, type ChatMsg, LlmOutputError } from "./llm";
  * The client hook `useStream` (frontend/src/lib/stream.ts) parses partial JSON while it streams.
  */
 
-type StreamOpts = { json?: boolean; temperature?: number; maxTokens?: number };
+type StreamOpts = { json?: boolean; temperature?: number; maxTokens?: number; /** OpenAI-compatible reasoning budget (Gemini counts hidden thinking against maxTokens). */ reasoningEffort?: "minimal" | "low" | "medium" | "high" };
 
 /** Yields text pieces from the configured engine. */
 export async function* chatStreamRaw(messages: ChatMsg[], task: string, o: StreamOpts = {}): AsyncGenerator<string> {
@@ -42,15 +42,17 @@ export async function* chatStreamRaw(messages: ChatMsg[], task: string, o: Strea
   } else {
     const hint = "Set LLM_API_KEY (and LLM_MODEL) in backend/.env.";
     if (!e.LLM_API_KEY) throw new ProviderError("Language model", hint);
-    res = await providerFetch(`${e.LLM_BASE_URL.replace(/\/$/, "")}/chat/completions`, {
-      provider: "Language model",
-      task,
-      hint,
-      headers: { Authorization: `Bearer ${e.LLM_API_KEY}` },
-      json: { model: e.LLM_MODEL, messages, temperature, max_tokens: maxTokens, stream: true, ...(o.json ? { response_format: { type: "json_object" } } : {}) },
-      timeoutMs: 120_000,
-      retries: 0,
-    });
+    res = await withFallback((model, key) =>
+      providerFetch(`${e.LLM_BASE_URL.replace(/\/$/, "")}/chat/completions`, {
+        provider: "Language model",
+        task,
+        hint,
+        headers: { Authorization: `Bearer ${key || e.LLM_API_KEY}` },
+        json: { model, messages, temperature, max_tokens: maxTokens, stream: true, ...(o.reasoningEffort ? { reasoning_effort: o.reasoningEffort } : {}), ...(o.json ? { response_format: { type: "json_object" } } : {}) },
+        timeoutMs: 120_000,
+        retries: 0, // withFallback already moves on to the next model or key; repeat retries here only add minutes
+      }),
+    );
   }
   if (!res.body) throw new ProviderError(e.LLM_PROVIDER === "ollama" ? "Ollama" : "Language model", "Empty stream.");
   const reader = res.body.getReader();
@@ -78,6 +80,9 @@ export async function* chatStreamRaw(messages: ChatMsg[], task: string, o: Strea
     }
   }
 }
+
+/** Longest a streamed response may stay open before it ends with an error event. */
+export const STREAM_DEADLINE_MS = 150_000;
 
 const enc = new TextEncoder();
 const line = (o: unknown) => enc.encode(JSON.stringify(o) + "\n");
@@ -112,11 +117,20 @@ function ndjson(run: (send: (o: unknown) => void) => Promise<void>) {
       const timer = setInterval(() => {
         if (Date.now() - last >= 10_000) send({ t: "ping" });
       }, 1_000);
+      // Hard ceiling: withFallback (models x keys) x providerFetch retries x 120 s timeouts could otherwise keep
+      // the client waiting for many minutes behind pings. Always end with an error event instead.
+      let deadline: ReturnType<typeof setTimeout> | undefined;
       try {
-        await run(send);
+        await Promise.race([
+          run(send),
+          new Promise<never>((_, reject) => {
+            deadline = setTimeout(() => reject(new ProviderError("Language model", "The model took too long to answer. Please try again in a moment.", "timeout")), STREAM_DEADLINE_MS);
+          }),
+        ]);
       } catch (err) {
         send(errorEvent(err));
       } finally {
+        clearTimeout(deadline);
         clearInterval(timer);
         open = false;
         controller.close();
@@ -124,6 +138,13 @@ function ndjson(run: (send: (o: unknown) => void) => Promise<void>) {
     },
   });
   return new Response(body, { headers: { "Content-Type": "application/x-ndjson; charset=utf-8", "Cache-Control": "no-store", "X-Accel-Buffering": "no" } });
+}
+
+/** Same wire format with no model call: a ping, then the final object at once (instant retries, no rate limit). */
+export function streamDone(data: Record<string, unknown>) {
+  return ndjson(async (send) => {
+    send({ t: "done", data });
+  });
 }
 
 /** Stream a JSON object; validate at the end (one repair retry); `onDone` may persist and add extra fields. */
