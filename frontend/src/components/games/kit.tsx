@@ -16,6 +16,7 @@ import LocalFireDepartmentRounded from "@mui/icons-material/LocalFireDepartmentR
 import ReplayRounded from "@mui/icons-material/ReplayRounded";
 import TimerOutlined from "@mui/icons-material/TimerOutlined";
 import { Confetti, CountUp } from "@/components/motion";
+import { Celebrate } from "./Celebrate";
 import { ErrorRetry, Eyebrow, Tag, Thinking } from "@/components/ui";
 import { api, ApiError } from "@/lib/client";
 
@@ -58,6 +59,7 @@ export function GameBar({ title, index, total, results, timed, seconds, limit, a
   const left = Math.max(0, limit - seconds);
   return (
     <Stack spacing={1.5} sx={{ mb: { xs: 2.5, md: 3.5 } }}>
+      <Celebrate fire={results.filter(Boolean).length} combo={combo} />
       <Stack direction="row" sx={{ alignItems: "center", gap: 1 }}>
         <IconButton component={Link} href="/games" aria-label="Back to games" sx={{ ml: -1, display: { xs: "none", md: "inline-flex" } }}>
           <ArrowBackRounded />

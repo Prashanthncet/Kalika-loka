@@ -16,7 +16,6 @@ import CheckRounded from "@mui/icons-material/CheckRounded";
 import Correction, { TutorResult, Thumbs } from "@/components/Correction";
 import ListenButton from "@/components/ListenButton";
 import { Empty, ErrorRetry, Eyebrow, PageHeader, Panel, Spinner, Tag, Thinking } from "@/components/ui";
-import { SectionArt } from "@/components/art/SectionArt";
 import { api, ApiError, useApi } from "@/lib/client";
 import { useStream } from "@/lib/stream";
 
@@ -147,7 +146,7 @@ export default function Page() {
   return (
     <>
       <title>Translate · Kalika Loka</title>
-      <PageHeader art={<SectionArt name="translate" />}
+      <PageHeader
         eyebrow="Translate"
         title={dir === "kn" ? "Say it in" : "Check it in"}
         accent={dir === "kn" ? "English." : "Kannada."}

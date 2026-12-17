@@ -17,6 +17,8 @@ import Recorder from "@/components/Recorder";
 import { ErrorRetry, Eyebrow, LoadingBlock, Panel, Tag, Thinking } from "@/components/ui";
 import { api, ApiError, label } from "@/lib/client";
 import { useStream } from "@/lib/stream";
+import VoiceDock, { useVoiceMode } from "@/components/voice/VoiceDock";
+import { useHandsFree } from "@/components/voice/useHandsFree";
 import ReportCard from "./ReportCard";
 import { categoryLabel, personaRole, type Report, type SessionScenario, type Turn, type TurnResult } from "./types";
 
@@ -101,6 +103,9 @@ export default function SpeakSession({ scenarioId, audioConsent, onExit }: { sce
   const [report, setReport] = useState<Report | null>(null);
   const [ending, setEnding] = useState(false);
   const [showPhrases, setShowPhrases] = useState(false);
+  const [consent, setConsent] = useState(audioConsent);
+  const [failedMsg, setFailedMsg] = useState<string | null>(null);
+  const [mode, setMode] = useVoiceMode();
   const stream = useStream<TurnResult>();
   const end = useRef<HTMLDivElement>(null);
   const started = useRef(-1);
@@ -123,22 +128,40 @@ export default function SpeakSession({ scenarioId, audioConsent, onExit }: { sce
     if (turns.length > 1 || replying || report || ending) end.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [turns.length, replying, report, ending]);
 
+  /** One learner turn; resolves with the partner's reply, or null when it failed (the error shows with Retry). */
+  async function turn(msg: string): Promise<string | null> {
+    if (!sid) return null;
+    setError(null);
+    setFailedMsg(null);
+    setTurns((t) => [...t, { role: "user", text: msg }]);
+    const r = await stream.start(`/speaking/sessions/${sid}/turn`, { text: msg });
+    if (r) {
+      setTurns((t) => [...t, { role: "assistant", text: r.reply, feedback: r }]);
+      return r.reply;
+    }
+    setTurns((t) => t.slice(0, -1));
+    setFailedMsg(msg);
+    return null;
+  }
+
+  // Hands-free: speak, pause, and the reply is sent and read aloud; then it listens again.
+  const loop = useHandsFree({ respond: (t) => turn(t) });
+
   async function send() {
     if (!sid || !text.trim() || stream.streaming) return;
     const msg = text.trim();
-    setError(null);
-    setTurns((t) => [...t, { role: "user", text: msg }]);
     setText("");
-    const r = await stream.start(`/speaking/sessions/${sid}/turn`, { text: msg });
-    if (r) setTurns((t) => [...t, { role: "assistant", text: r.reply, feedback: r }]);
-    else {
-      setText(msg);
-      setTurns((t) => t.slice(0, -1));
-    }
+    if ((await turn(msg)) === null) setText(msg);
+  }
+
+  function retry() {
+    if (mode === "voice" && failedMsg) void loop.submit(failedMsg);
+    else void send();
   }
 
   async function finish() {
     if (!sid) return;
+    loop.stop();
     setEnding(true);
     setError(null);
     try {
@@ -151,6 +174,7 @@ export default function SpeakSession({ scenarioId, audioConsent, onExit }: { sce
   }
 
   function again() {
+    loop.stop();
     setReport(null);
     setSid(null);
     setTurns([]);
@@ -241,42 +265,56 @@ export default function SpeakSession({ scenarioId, audioConsent, onExit }: { sce
             <Thinking label={`${who?.name === "your partner" ? "Your partner" : (who?.name ?? "Your partner")} is thinking`} note="The tutor runs on this computer, so a reply can take 20 to 40 seconds." />
           ))}
         {ending && <Thinking label="Writing your report" note="This takes about half a minute." />}
-        {(error || streamError) && <ErrorRetry error={(error ?? streamError)!} onRetry={error && !sid ? again : text && streamError ? send : undefined} />}
-        <div ref={end} />
+        {(error || streamError) && <ErrorRetry error={(error ?? streamError)!} onRetry={error && !sid ? again : streamError && (failedMsg || text) ? retry : undefined} />}
+        <Box ref={end} sx={{ scrollMarginBottom: { xs: "calc(330px + env(safe-area-inset-bottom))", md: "290px" } }} />
       </Stack>
 
       {report ? (
         <ReportCard report={report} turns={learnerTurns} onAgain={again} onExit={onExit} />
       ) : (
         sid && (
-          <Panel pad={2.5}>
-            <Stack spacing={1.5}>
-              <Recorder audioConsent={audioConsent} onTranscript={(t) => setText(t)} />
-              <TextField
-                label="Your reply"
-                helperText="Speak or type. You can edit the transcript before sending."
-                value={text}
-                onChange={(e) => setText(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" && !e.shiftKey) {
-                    e.preventDefault();
-                    void send();
-                  }
-                }}
-                multiline
-                maxRows={5}
-                slotProps={{ htmlInput: { maxLength: 800 } }}
-              />
-              <Stack direction={{ xs: "column-reverse", sm: "row" }} spacing={1.25} sx={{ justifyContent: "space-between" }}>
-                <Button variant="outlined" onClick={finish} disabled={stream.streaming || ending || learnerTurns === 0}>
+          <VoiceDock
+            loop={loop}
+            mode={mode}
+            setMode={setMode}
+            consented={consent}
+            onConsented={() => setConsent(true)}
+            who={who && who.name !== "your partner" ? who.name : "Your partner"}
+            disabled={stream.streaming || ending}
+            typed={
+              <Stack spacing={1.5}>
+                <Recorder audioConsent={consent} onConsent={() => setConsent(true)} onTranscript={(t) => setText(t)} />
+                <TextField
+                  label="Your reply"
+                  helperText="Speak or type. You can edit the transcript before sending."
+                  value={text}
+                  onChange={(e) => setText(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && !e.shiftKey) {
+                      e.preventDefault();
+                      void send();
+                    }
+                  }}
+                  multiline
+                  maxRows={5}
+                  slotProps={{ htmlInput: { maxLength: 800 } }}
+                />
+                <Stack direction="row" sx={{ justifyContent: "flex-end" }}>
+                  <Button variant="contained" size="large" endIcon={<SendRounded />} onClick={send} disabled={stream.streaming || ending || !text.trim()}>
+                    Send
+                  </Button>
+                </Stack>
+              </Stack>
+            }
+            footer={
+              <Stack direction="row" spacing={1} sx={{ justifyContent: "space-between", alignItems: "center", flexWrap: "wrap" }} useFlexGap>
+                <Tag>{learnerTurns === 0 ? "Answer to begin" : `${learnerTurns} repl${learnerTurns === 1 ? "y" : "ies"}`}</Tag>
+                <Button variant="outlined" size="small" onClick={finish} disabled={stream.streaming || ending || learnerTurns === 0}>
                   Finish and see report
                 </Button>
-                <Button variant="contained" size="large" endIcon={<SendRounded />} onClick={send} disabled={stream.streaming || ending || !text.trim()}>
-                  Send
-                </Button>
               </Stack>
-            </Stack>
-          </Panel>
+            }
+          />
         )
       )}
     </Stack>

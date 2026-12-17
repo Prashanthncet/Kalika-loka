@@ -7,7 +7,6 @@ import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import ArrowForwardRounded from "@mui/icons-material/ArrowForwardRounded";
 import VolumeUpRounded from "@mui/icons-material/VolumeUpRounded";
-import { GameArt } from "@/components/art/GameArt";
 import { ErrorRetry, LoadingBlock, PageHeader } from "@/components/ui";
 import { useApi } from "@/lib/client";
 
@@ -32,6 +31,82 @@ function span(i: number, n: number) {
   const md = n % 3 === 1 && n > 3 ? (i === 0 || i === n - 1 ? 8 : 4) : n % 3 === 2 && i >= n - 2 ? 6 : 4;
   const sm = n % 2 === 1 && i === n - 1 ? 12 : 6;
   return { xs: 12, sm, md };
+}
+
+/** Small pictures of each game, drawn with type and tiles (no images). */
+function Art({ id }: { id: Game["id"] }) {
+  const tile = { px: 1.25, py: 0.6, borderRadius: "10px", fontWeight: 700, fontSize: 15, border: "1.5px solid", display: "inline-block" } as const;
+  if (id === "gap")
+    return (
+      <Typography sx={{ fontSize: { xs: 22, md: 24 }, fontWeight: 700, letterSpacing: "-0.02em", lineHeight: 1.35 }}>
+        I went{" "}
+        <Box component="span" sx={{ display: "inline-block", minWidth: 52, borderBottom: "3px dashed", borderColor: "primary.main", textAlign: "center" }}>
+          <Box component="span" className="serif" sx={{ color: "primary.main", fontWeight: 400 }}>to</Box>
+        </Box>{" "}
+        Hubballi.
+      </Typography>
+    );
+  if (id === "spell")
+    return (
+      <Stack direction="row" sx={{ gap: 0.75 }}>
+        {["b", "e", "a", "u"].map((l, i) => (
+          <Box key={i} sx={{ ...tile, width: 40, textAlign: "center", fontFamily: "var(--font-mono, monospace)", bgcolor: i === 2 ? "sage.soft" : "paperRaised", borderColor: i === 2 ? "sage.main" : "primary.main", color: i === 2 ? "sage.main" : "text.primary" }}>{l}</Box>
+        ))}
+        <Box sx={{ ...tile, borderStyle: "dashed", borderColor: "primary.main", color: "primary.main" }}>…</Box>
+      </Stack>
+    );
+  if (id === "sprint")
+    return (
+      <Stack direction="row" sx={{ gap: 1, flexWrap: "wrap", alignItems: "center" }}>
+        <Box sx={{ ...tile, bgcolor: "paperRaised", borderColor: "primary.main", color: "text.primary" }}>big</Box>
+        <Typography className="serif" sx={{ fontSize: 24, color: "#e29358" }}>=</Typography>
+        <Box sx={{ ...tile, bgcolor: "#e29358", borderColor: "transparent", color: "#fff" }}>large</Box>
+        <Box sx={{ ...tile, bgcolor: "transparent", borderColor: "currentColor", opacity: 0.6 }}>hot ≠ cold</Box>
+      </Stack>
+    );
+  if (id === "polite")
+    return (
+      <Typography sx={{ fontSize: { xs: 20, md: 22 }, fontWeight: 700, letterSpacing: "-0.02em", lineHeight: 1.35 }}>
+        <Box component="span" sx={{ textDecoration: "line-through", textDecorationColor: "#e29358", textDecorationThickness: 3, opacity: 0.6 }}>Give leave.</Box>{" "}
+        <Box component="span" className="serif" sx={{ color: "#e29358", fontWeight: 400 }}>
+          Could I take leave on Friday, please?
+        </Box>
+      </Typography>
+    );
+  if (id === "detective")
+    return (
+      <Typography sx={{ fontSize: { xs: 22, md: 24 }, fontWeight: 700, letterSpacing: "-0.02em", lineHeight: 1.35 }}>
+        I am{" "}
+        <Box component="span" sx={{ textDecoration: "line-through", textDecorationColor: "#e29358", textDecorationThickness: 3, opacity: 0.6 }}>
+          having
+        </Box>{" "}
+        <Box component="span" className="serif" sx={{ color: "#e29358", fontWeight: 400 }}>
+          have
+        </Box>{" "}
+        two brothers.
+      </Typography>
+    );
+  if (id === "order")
+    return (
+      <Stack direction="row" sx={{ gap: 0.75, flexWrap: "wrap" }}>
+        {["college", "I", "to", "go"].map((w, i) => (
+          <Box key={w} component={motion.span} initial={{ rotate: 0 }} animate={{ rotate: [-4, 3, -2, 5][i] }} transition={{ type: "spring", stiffness: 200, damping: 10, delay: 0.3 + i * 0.08 }} sx={{ ...tile, bgcolor: "paperRaised", borderColor: "primary.main", color: "text.primary" }}>
+            {w}
+          </Box>
+        ))}
+      </Stack>
+    );
+  return (
+    <Stack direction="row" sx={{ gap: 1 }}>
+      <Box sx={{ ...tile, width: 64, height: 76, display: "grid", placeItems: "center", bgcolor: "espresso", color: "#e29358", borderColor: "transparent" }}>
+        <span className="serif" style={{ fontSize: 26, fontWeight: 400 }}>
+          ಕ
+        </span>
+      </Box>
+      <Box sx={{ ...tile, width: 64, height: 76, display: "grid", placeItems: "center", bgcolor: "paperRaised", borderColor: "primary.main", fontSize: 14 }}>brave</Box>
+      <Box sx={{ ...tile, width: 64, height: 76, display: "grid", placeItems: "center", bgcolor: "sage.soft", borderColor: "sage.main", color: "sage.main", fontSize: 11, lineHeight: 1.2, fontWeight: 600, p: 0.75 }}>not afraid</Box>
+    </Stack>
+  );
 }
 
 function GameTile({ g, index }: { g: Game; index: number }) {
@@ -64,8 +139,8 @@ function GameTile({ g, index }: { g: Game; index: number }) {
         <Typography variant="overline" sx={{ color: dark ? "#e29358" : "primary.main" }}>
           Game {index + 1}
         </Typography>
-        <Box sx={{ mt: 1.5, mb: { xs: 1.5, md: 2 }, mx: -1, maxWidth: 340 }}>
-          <GameArt id={g.id} tone={look.tone} />
+        <Box sx={{ mt: 2.5, mb: { xs: 2, md: 3 }, minHeight: { md: 80 } }}>
+          <Art id={g.id} />
         </Box>
         <Box sx={{ flex: 1 }} />
         <Typography sx={{ fontSize: { xs: 30, md: 34 }, fontWeight: 800, letterSpacing: "-0.04em", lineHeight: 1.05 }}>

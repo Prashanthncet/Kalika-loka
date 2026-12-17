@@ -3,7 +3,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
-import Collapse from "@mui/material/Collapse";
 import FormControlLabel from "@mui/material/FormControlLabel";
 import IconButton from "@mui/material/IconButton";
 import Stack from "@mui/material/Stack";
@@ -11,18 +10,14 @@ import Switch from "@mui/material/Switch";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import SendRounded from "@mui/icons-material/SendRounded";
-import KeyboardOutlined from "@mui/icons-material/KeyboardOutlined";
-import { speak } from "@/components/ListenButton";
 import { LearnerBubble, TutorBubble } from "@/components/talk/Bubbles";
-import MicButton, { LevelMeter } from "@/components/talk/MicButton";
-import MicConsent from "@/components/talk/MicConsent";
 import SessionReport from "@/components/talk/SessionReport";
 import TalkSetup, { type RecentTalk, type TopicKey } from "@/components/talk/TalkSetup";
 import type { Focus, TalkReply, TalkReport, UiTurn } from "@/components/talk/types";
 import { ErrorRetry, LoadingBlock, PageHeader, Tag, Thinking } from "@/components/ui";
-import { SectionArt } from "@/components/art/SectionArt";
 import { api, ApiError, useApi } from "@/lib/client";
-import { useMicLevel, useSpeechRecognition } from "@/lib/speech";
+import VoiceDock, { useVoiceMode } from "@/components/voice/VoiceDock";
+import { useHandsFree } from "@/components/voice/useHandsFree";
 import { useStream } from "@/lib/stream";
 
 type Me = { level: string; audioConsent: boolean; supportLanguage: string };
@@ -42,9 +37,8 @@ export default function TalkPage() {
   const [starting, setStarting] = useState(false);
   const [startError, setStartError] = useState<ApiError | null>(null);
   const [text, setText] = useState("");
-  const [typing, setTyping] = useState(false);
+  const [mode, setMode] = useVoiceMode();
   const [consent, setConsent] = useState<boolean | null>(null);
-  const [askConsent, setAskConsent] = useState(false);
   const [voiceOn, setVoiceOn] = useState(true);
   const [failed, setFailed] = useState<{ text: string; spoken: boolean; durationMs: number | null } | null>(null);
   const [report, setReport] = useState<TalkReport | null>(null);
@@ -59,23 +53,17 @@ export default function TalkPage() {
   }, []);
   const consented = consent ?? me.data?.audioConsent ?? false;
 
-  const say = useCallback(
-    (t: string) => {
-      if (voiceOn && t) void speak(t, "en");
-    },
-    [voiceOn],
-  );
-
+  /** One learner turn; resolves with the reply, or null when it failed (shown with Try again). */
   const send = useCallback(
-    async (msg: string, spoken: boolean, durationMs: number | null) => {
-      if (!session || !msg.trim()) return;
+    async (msg: string, spoken: boolean, durationMs: number | null): Promise<string | null> => {
+      if (!session || !msg.trim()) return null;
       setFailed(null);
       setTurns((t) => [...t, { role: "user", text: msg, spoken }]);
       const r = await turn.start(`/talk/sessions/${session.id}/turn`, { text: msg, spoken, durationMs: durationMs ? Math.round(durationMs) : null });
       if (!r) {
         setTurns((t) => t.slice(0, -1));
         setFailed({ text: msg, spoken, durationMs });
-        return;
+        return null;
       }
       setTurns((t) => {
         const copy = t.slice();
@@ -83,14 +71,20 @@ export default function TalkPage() {
         if (last?.role === "user") copy[copy.length - 1] = { ...last, metrics: r.metrics, correction: r.correction, natural: r.natural, slips: r.slips };
         return [...copy, { role: "assistant", text: r.reply, kannadaHint: r.kannada_hint }];
       });
-      say(r.reply);
+      return r.reply;
     },
-    [session, turn, say],
+    [session, turn],
   );
 
-  const sr = useSpeechRecognition({ lang: "en-IN", onFinal: (t, d) => void send(t, true, d) });
-  const mic = useMicLevel(sr.listening);
-  const showText = typing || (!sr.supported && !!session);
+  // Hands-free: speak, pause, and it is sent; the reply is read aloud (if on), then it listens again.
+  const loop = useHandsFree({ respond: (t, d) => send(t, true, d), speakReplies: voiceOn });
+  const say = (t: string) => {
+    if (voiceOn && t) loop.say(t);
+  };
+  async function sendTyped(m: string) {
+    const r = await send(m, false, null);
+    if (r) say(r);
+  }
 
   useEffect(() => {
     bottom.current?.scrollIntoView({ behavior: "smooth", block: "end" });
@@ -113,16 +107,9 @@ export default function TalkPage() {
     }
   }
 
-  function micClick() {
-    if (sr.listening) return sr.stop();
-    if (!consented) return setAskConsent(true);
-    if (typeof window !== "undefined" && "speechSynthesis" in window) window.speechSynthesis.cancel();
-    sr.start();
-  }
-
   async function finish() {
     if (!session) return;
-    sr.abort();
+    loop.stop();
     const d = await end.start(`/talk/sessions/${session.id}/end`);
     if (d?.report) {
       setReport(d.report);
@@ -131,6 +118,7 @@ export default function TalkPage() {
   }
 
   function again() {
+    loop.stop();
     setSession(null);
     setTurns([]);
     setReport(null);
@@ -148,7 +136,7 @@ export default function TalkPage() {
   if (!session)
     return (
       <>
-        <PageHeader art={<SectionArt name="talk" />} eyebrow="Talk" title="Just talk," accent="out loud" subtitle="A calm, voice-first conversation. Speak, listen, and get one clear correction at a time — with a short review at the end." />
+        <PageHeader eyebrow="Talk" title="Just talk," accent="out loud" subtitle="A calm, voice-first conversation. Speak, listen, and get one clear correction at a time — with a short review at the end." />
         {startError && (
           <Box sx={{ mb: 2 }}>
             <ErrorRetry error={startError} onRetry={start} />
@@ -183,7 +171,7 @@ export default function TalkPage() {
           <Alert
             severity="warning"
             action={
-              <Button color="inherit" size="small" onClick={() => send(failed.text, failed.spoken, failed.durationMs)}>
+              <Button color="inherit" size="small" onClick={() => (mode === "voice" && failed.spoken ? void loop.submit(failed.text, failed.durationMs) : void sendTyped(failed.text))}>
                 Try again
               </Button>
             }
@@ -204,54 +192,19 @@ export default function TalkPage() {
           <ErrorRetry error={end.error} onRetry={finish} />
         </Box>
       )}
-      <div ref={bottom} />
+      <Box ref={bottom} sx={{ scrollMarginBottom: { xs: "calc(330px + env(safe-area-inset-bottom))", md: "290px" } }} />
 
       {!reviewing && (
-        <Box
-          sx={{
-            position: "sticky",
-            bottom: { xs: "calc(84px + env(safe-area-inset-bottom))", md: 16 },
-            zIndex: 2,
-            mx: { xs: -1, sm: 0 },
-            px: 2,
-            pt: 2,
-            pb: 1.5,
-            borderRadius: "28px",
-            bgcolor: "rgba(var(--mui-palette-background-paperChannel) / 0.86)",
-            backdropFilter: "saturate(1.4) blur(14px)",
-            border: 1,
-            borderColor: "divider",
-            boxShadow: "0 24px 50px -30px rgba(40,22,10,.45)",
-          }}
-        >
-          {sr.supported && (
-            <Stack spacing={1} sx={{ alignItems: "center" }}>
-              <Typography aria-live="polite" sx={{ minHeight: 24, textAlign: "center", color: sr.listening ? "text.primary" : "text.secondary", fontStyle: sr.interim ? "italic" : "normal", px: 1, overflowWrap: "anywhere" }}>
-                {sr.listening ? sr.interim || "Listening… speak when you are ready" : busy ? "Kalika is replying…" : "Tap the mic and speak"}
-              </Typography>
-              <Stack direction="row" spacing={2.5} sx={{ alignItems: "center", justifyContent: "center" }}>
-                <LevelMeter active={sr.listening} level={mic.level} live={mic.available} />
-                <MicButton listening={sr.listening} disabled={busy} onClick={micClick} label={sr.listening ? "Stop and send" : "Start speaking"} />
-                <Box sx={{ width: 81, display: "flex", justifyContent: "center" }}>
-                  {sr.listening ? (
-                    <Button size="small" onClick={sr.abort} sx={{ minHeight: 44 }}>
-                      Cancel
-                    </Button>
-                  ) : (
-                    <IconButton aria-label={typing ? "Hide the text box" : "Type instead"} onClick={() => setTyping((v) => !v)} sx={{ width: 48, height: 48 }}>
-                      <KeyboardOutlined />
-                    </IconButton>
-                  )}
-                </Box>
-              </Stack>
-            </Stack>
-          )}
-          {sr.error && (
-            <Alert severity="warning" onClose={() => sr.setError(null)} sx={{ mt: 1.5 }}>
-              {sr.error}
-            </Alert>
-          )}
-          <Collapse in={showText} unmountOnExit>
+        <VoiceDock
+          loop={loop}
+          mode={mode}
+          setMode={setMode}
+          consented={consented}
+          onConsented={() => setConsent(true)}
+          who="Kalika"
+          disabled={busy}
+          stickyTyped
+          typed={
             <Box
               component="form"
               onSubmit={(e) => {
@@ -259,9 +212,9 @@ export default function TalkPage() {
                 const m = text.trim();
                 if (!m || busy) return;
                 setText("");
-                void send(m, false, null);
+                void sendTyped(m);
               }}
-              sx={{ display: "flex", gap: 1, alignItems: "flex-end", mt: sr.supported ? 1.5 : 0 }}
+              sx={{ display: "flex", gap: 1, alignItems: "flex-end" }}
             >
               <TextField
                 fullWidth
@@ -276,44 +229,38 @@ export default function TalkPage() {
                     (e.currentTarget.closest("form") as HTMLFormElement | null)?.requestSubmit();
                   }
                 }}
-                placeholder={sr.supported ? "Type your answer" : "Voice input is not available in this browser — type your answer"}
+                placeholder="Type your answer"
                 slotProps={{ htmlInput: { maxLength: 800, "aria-label": "Your answer" } }}
               />
               <IconButton type="submit" aria-label="Send" disabled={busy || !text.trim()} sx={{ width: 48, height: 48, bgcolor: "primary.main", color: "primary.contrastText", "&:hover": { bgcolor: "primary.dark" }, "&.Mui-disabled": { bgcolor: "surfaceContainerHigh" } }}>
                 <SendRounded />
               </IconButton>
             </Box>
-          </Collapse>
-          <Stack direction="row" sx={{ justifyContent: "space-between", alignItems: "center", mt: 1, flexWrap: "wrap", gap: 1 }}>
-            <FormControlLabel
-              control={
-                <Switch
-                  size="small"
-                  checked={voiceOn}
-                  onChange={(e) => {
-                    setVoiceOn(e.target.checked);
-                    localStorage.setItem(VOICE_KEY, e.target.checked ? "on" : "off");
-                    if (!e.target.checked && "speechSynthesis" in window) window.speechSynthesis.cancel();
-                  }}
-                />
-              }
-              label={<Typography variant="caption">Read replies aloud</Typography>}
-            />
-            <Tag>{learnerTurns === 0 ? "Say anything to begin" : `${learnerTurns} turn${learnerTurns === 1 ? "" : "s"}`}</Tag>
-          </Stack>
-        </Box>
+          }
+          footer={
+            <Stack direction="row" sx={{ justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 1 }}>
+              <FormControlLabel
+                control={
+                  <Switch
+                    size="small"
+                    checked={voiceOn}
+                    onChange={(e) => {
+                      setVoiceOn(e.target.checked);
+                      localStorage.setItem(VOICE_KEY, e.target.checked ? "on" : "off");
+                      if (!e.target.checked && loop.phase === "speaking") {
+                        if (loop.on) loop.tap(); // stop reading aloud, keep listening
+                        else loop.stop();
+                      }
+                    }}
+                  />
+                }
+                label={<Typography variant="caption">Read replies aloud</Typography>}
+              />
+              <Tag>{learnerTurns === 0 ? "Say anything to begin" : `${learnerTurns} turn${learnerTurns === 1 ? "" : "s"}`}</Tag>
+            </Stack>
+          }
+        />
       )}
-
-      <MicConsent
-        open={askConsent}
-        onClose={() => setAskConsent(false)}
-        onAllowed={() => {
-          setConsent(true);
-          setAskConsent(false);
-          sr.start();
-        }}
-        onError={(m) => sr.setError(m)}
-      />
     </Box>
   );
 }

@@ -23,7 +23,7 @@ export default function MicConsent({ open, onClose, onAllowed, onError }: { open
       <DialogTitle>Use your microphone?</DialogTitle>
       <DialogContent>
         <DialogContentText>
-          Talk listens through your browser&apos;s speech recognition. Chrome and Edge send the audio to their own speech service to turn it into text; we only keep the text, never your audio. You can change this in Profile at any time, or type instead.
+          Your voice is turned into text by the speech service on this computer and the recording is discarded straight away. If that service is not running, your browser&apos;s speech recognition is used instead (Chrome and Edge send the audio to their own online service). We only keep the text, never your audio, and never use it to train models. You can change this in Profile at any time, or type instead.
         </DialogContentText>
       </DialogContent>
       <DialogActions>

@@ -21,7 +21,6 @@ import { CountUp, ProgressRing, Reveal } from "@/components/motion";
 import { nav } from "@/components/nav";
 import { ErrorRetry, Eyebrow, FeatureTile, LoadingBlock, Panel, Tag, Title } from "@/components/ui";
 import { label, useApi } from "@/lib/client";
-import { SectionArt } from "@/components/art/SectionArt";
 import PhoneHome, { type Today } from "@/components/mobile/PhoneHome";
 
 type Me = { supportLanguage: "kn" | "en" };
@@ -90,10 +89,7 @@ export default function Page() {
       {data && !phone && (
         <Stack spacing={{ xs: 4.5, md: 7 }}>
           {/* Greeting */}
-          <Box component={motion.div} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }} sx={{ mt: { xs: 1, md: 1.5 }, position: "relative" }}>
-            <Box sx={{ position: "absolute", right: 0, top: -8, width: { md: 230, lg: 280 }, display: { xs: "none", md: "block" } }}>
-              <SectionArt name="dashboard" />
-            </Box>
+          <Box component={motion.div} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }} sx={{ mt: { xs: 1, md: 1.5 } }}>
             <Eyebrow>{today}</Eyebrow>
             <Title variant="h1" component="h1" accent={first ? `${first}.` : "friend."} sx={{ mt: 1.25, overflowWrap: "anywhere" }}>
               {part.en},

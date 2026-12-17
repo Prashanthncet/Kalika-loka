@@ -13,7 +13,6 @@ import ArrowOutwardRounded from "@mui/icons-material/ArrowOutwardRounded";
 import CheckRounded from "@mui/icons-material/CheckRounded";
 import { Lift, Reveal } from "@/components/motion";
 import { EmptyState, ErrorRetry, LoadingBlock, PageHeader, Tag } from "@/components/ui";
-import { SectionArt } from "@/components/art/SectionArt";
 import { label, useApi } from "@/lib/client";
 
 type L = { id: string; slug: string; title: string; level: string; topic: string; minutes: number; answered: number; correct: number; mastered: boolean };
@@ -27,7 +26,7 @@ export default function Page() {
   return (
     <>
       <title>Lessons · Kalika Loka</title>
-      <PageHeader art={<SectionArt name="learn" />}
+      <PageHeader
         eyebrow="Lessons"
         title="Grammar, step"
         accent="by step."

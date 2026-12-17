@@ -17,6 +17,8 @@ export interface GameScoreDoc {
   last: number;
   plays: number;
   bestCombo: number;
+  /** ids of bank items already served, so rounds don't repeat until the pool is used up */
+  seen?: string[];
 }
 export const GameScore = define<GameScoreDoc>(
   "GameScore",
@@ -27,6 +29,7 @@ export const GameScore = define<GameScoreDoc>(
     last: { type: Number, default: 0 },
     plays: { type: Number, default: 0 },
     bestCombo: { type: Number, default: 0 },
+    seen: { type: [String], default: undefined },
   },
   { timestamps: true },
   (s) => s.index({ userId: 1, game: 1 }, { unique: true }),
