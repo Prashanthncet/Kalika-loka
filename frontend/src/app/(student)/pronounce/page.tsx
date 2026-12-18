@@ -10,7 +10,6 @@ import RepeatTab from "@/components/pronounce/RepeatTab";
 import ShadowTab from "@/components/pronounce/ShadowTab";
 import type { Drills } from "@/components/pronounce/types";
 import { ErrorRetry, LoadingBlock, PageHeader } from "@/components/ui";
-import { SectionArt } from "@/components/art/SectionArt";
 import { useApi } from "@/lib/client";
 
 const TABS = [
@@ -30,7 +29,7 @@ export default function Page() {
   return (
     <>
       <title>Pronunciation · Kalika Loka</title>
-      <PageHeader art={<SectionArt name="pronounce" />}
+      <PageHeader
         eyebrow="Pronounce · Drills"
         title="Train your ear,"
         accent="then your voice."
