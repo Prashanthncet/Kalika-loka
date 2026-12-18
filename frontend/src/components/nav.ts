@@ -18,6 +18,8 @@ import Cottage from "@mui/icons-material/Cottage";
 import Route from "@mui/icons-material/Route";
 import RecordVoiceOver from "@mui/icons-material/RecordVoiceOver";
 import School from "@mui/icons-material/School";
+import TaskAlt from "@mui/icons-material/TaskAlt";
+import TaskAltOutlined from "@mui/icons-material/TaskAltOutlined";
 import type { SvgIconComponent } from "@mui/icons-material";
 
 /** `iconActive`: the filled icon the phone navigation bar shows for the current section (Material 3). */
@@ -33,6 +35,7 @@ export const navGroups: NavGroup[] = [
     title: "Today",
     items: [
       { label: "Home", href: "/dashboard", icon: CottageOutlined, iconActive: Cottage, mobile: true, hint: "Your plan for today" },
+      { label: "Daily mission", href: "/mission", icon: TaskAltOutlined, iconActive: TaskAlt, hint: "10 minutes of speaking every day" },
       { label: "My path", href: "/path", icon: RouteOutlined, iconActive: Route, mobile: true, hint: "Level test, study plan and mastery map" },
     ],
   },

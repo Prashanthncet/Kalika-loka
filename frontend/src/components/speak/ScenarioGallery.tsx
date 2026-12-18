@@ -19,7 +19,7 @@ export function Pill({ active, onClick, children, count }: { active: boolean; on
       onClick={onClick}
       aria-pressed={active}
       sx={{
-        height: 40,
+        height: 44,
         px: 2,
         borderRadius: 100,
         border: 1,

@@ -9,7 +9,7 @@ export function words(text: string): string[] {
   return (text.toLowerCase().replace(/[’‘`]/g, "'").match(/[a-z]+(?:'[a-z]+)*/g) ?? []).filter(Boolean);
 }
 
-export const countWords = (text: string) => words(text).length;
+export const countWords = (text: string) => words(text).length || (text.match(/[\u0C00-\u0CFF]+/g) ?? []).length;
 
 /** Single-word fillers, plus "you know" / "i mean" as phrases. "like" is only a filler when it is not a verb ("I like tea"). */
 export const FILLERS = ["um", "uh", "erm", "hmm", "like", "actually", "basically", "literally", "so", "you know", "i mean"] as const;

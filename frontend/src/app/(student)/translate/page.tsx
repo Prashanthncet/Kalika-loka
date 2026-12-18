@@ -27,19 +27,26 @@ type Result = {
   natural_english: string;
   professional_english: string;
   literal_meaning: string;
-  phrases: { kannada: string; english: string }[];
-  vocabulary: { word: string; meaning: string; kannada: string }[];
+  // Saved older lessons used `kannada`; new ones use `source` / `native` (Kannada or Telugu).
+  phrases: { source?: string; kannada?: string; english: string }[];
+  vocabulary: { word: string; meaning: string; native?: string; kannada?: string }[];
   grammar_note: string;
   try_prompt: string;
 };
+type Lang = "kn" | "te";
+const NATIVE: Record<Lang, { name: string; native: string; sample: string }> = {
+  kn: { name: "Kannada", native: "ಕನ್ನಡ", sample: "Type in Kannada" },
+  te: { name: "Telugu", native: "తెలుగు", sample: "Type in Telugu" },
+};
+const nativeOf = (x: { native?: string; source?: string; kannada?: string }) => x.native ?? x.source ?? x.kannada ?? "";
 type History = { items: { id: string; source: string; saved: boolean; result: Result }[] };
 type TutorFinal = { degraded: boolean; result: TutorResult };
 
 const caret = { display: "inline-block", width: "2px", height: "0.95em", ml: "3px", verticalAlign: "-0.1em", bgcolor: "#e29358", animation: "kl-caret 1s steps(2) infinite", "@keyframes kl-caret": { "50%": { opacity: 0 } } } as const;
 
-function EnglishToKannada() {
+function EnglishToNative({ lang }: { lang: Lang }) {
   const [text, setText] = useState("");
-  const [out, setOut] = useState<{ kannada: string; engine: string } | null>(null);
+  const [out, setOut] = useState<{ translated?: string; kannada?: string; engine: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
 
@@ -48,7 +55,7 @@ function EnglishToKannada() {
     setError(null);
     setOut(null);
     try {
-      setOut(await api("/translate/english", { method: "POST", json: { text } }));
+      setOut(await api("/translate/english", { method: "POST", json: { text, lang } }));
     } catch (e) {
       setError(e as ApiError);
     } finally {
@@ -62,7 +69,7 @@ function EnglishToKannada() {
         <Stack spacing={2}>
           <TextField label="Type in English" value={text} onChange={(e) => setText(e.target.value)} multiline minRows={3} maxRows={8} slotProps={{ htmlInput: { maxLength: 500 } }} helperText={`${text.length}/500`} />
           <Button variant="contained" size="large" onClick={go} disabled={busy || !text.trim()} sx={{ alignSelf: { xs: "stretch", sm: "flex-start" } }}>
-            Show me in Kannada
+            Show me in {NATIVE[lang].name}
           </Button>
         </Stack>
       </Panel>
@@ -70,13 +77,13 @@ function EnglishToKannada() {
       {error && <ErrorRetry error={error} onRetry={go} />}
       {out && (
         <Panel tone="espresso" pad={3.5}>
-          <Eyebrow color="#e29358 !important">Kannada</Eyebrow>
+          <Eyebrow color="#e29358 !important">{NATIVE[lang].name}</Eyebrow>
           <Stack direction="row" spacing={1} sx={{ alignItems: "center", mt: 1 }}>
-            <Typography component="p" lang="kn" className="kn" sx={{ flex: 1, fontSize: { xs: 22, md: 28 }, fontWeight: 650, lineHeight: 1.45 }}>
-              {out.kannada}
+            <Typography component="p" lang={lang} className={lang} sx={{ flex: 1, fontSize: { xs: 22, md: 28 }, fontWeight: 650, lineHeight: 1.45, overflowWrap: "anywhere" }}>
+              {out.translated ?? out.kannada}
             </Typography>
             <Box sx={{ "& .MuiIconButton-root": { color: "#f4eee4" } }}>
-              <ListenButton text={out.kannada} lang="kn" compact label="Listen in Kannada" />
+              {lang === "kn" && <ListenButton text={out.translated ?? out.kannada ?? ""} lang="kn" compact label="Listen in Kannada" />}
             </Box>
           </Stack>
           <Typography variant="caption" sx={{ display: "block", mt: 2, color: "#cdbdaa !important" }}>
@@ -89,7 +96,8 @@ function EnglishToKannada() {
 }
 
 export default function Page() {
-  const [dir, setDir] = useState<"kn" | "en">("kn");
+  const [dir, setDir] = useState<"kn" | "en">("kn"); // "kn" = from your language to English
+  const [lang, setLang] = useState<Lang>("kn");
   const [text, setText] = useState("");
   const [res, setRes] = useState<Result | null>(null);
   const [saved, setSaved] = useState(false);
@@ -128,7 +136,7 @@ export default function Page() {
 
   async function saveWord(w: Result["vocabulary"][number]) {
     try {
-      await api("/vocabulary", { method: "POST", json: { word: w.word, meaning: w.meaning, kannada: w.kannada, example: res?.natural_english ?? "" } });
+      await api("/vocabulary", { method: "POST", json: { word: w.word, meaning: w.meaning, kannada: nativeOf(w), example: res?.natural_english ?? "" } });
     } catch (e) {
       if ((e as ApiError).code !== "exists") return setError(e as ApiError);
     }
@@ -140,7 +148,7 @@ export default function Page() {
     void fb.start("/tutor/chat/stream", { mode: "correct", message: attempt });
   }
 
-  const phrases = (view?.phrases ?? []).filter((p) => p && (p.kannada || p.english));
+  const phrases = (view?.phrases ?? []).filter((p) => p && (nativeOf(p) || p.english));
   const vocab = (view?.vocabulary ?? []).filter((w) => w && w.word);
 
   return (
@@ -149,15 +157,21 @@ export default function Page() {
       <PageHeader
         eyebrow="Translate"
         title={dir === "kn" ? "Say it in" : "Check it in"}
-        accent={dir === "kn" ? "English." : "Kannada."}
-        subtitle={dir === "kn" ? "Learn how to say it, not just what it means." : "Check what an English sentence means in Kannada."}
+        accent={dir === "kn" ? "English." : `${NATIVE[lang].name}.`}
+        subtitle={dir === "kn" ? "Type in Kannada or Telugu. Learn how to say it in English, not just what it means." : `Check what an English sentence means in ${NATIVE[lang].name}.`}
       />
-      <ToggleButtonGroup exclusive value={dir} onChange={(_, v) => v && setDir(v)} aria-label="Translation direction" sx={{ mb: 3 }}>
-        <ToggleButton value="kn">ಕನ್ನಡ → English</ToggleButton>
-        <ToggleButton value="en">English → ಕನ್ನಡ</ToggleButton>
-      </ToggleButtonGroup>
+      <Stack direction="row" useFlexGap spacing={1.5} sx={{ mb: 3, flexWrap: "wrap" }}>
+        <ToggleButtonGroup exclusive value={lang} onChange={(_, v) => v && setLang(v)} aria-label="Your language">
+          <ToggleButton value="kn" sx={{ minHeight: 44 }}>ಕನ್ನಡ</ToggleButton>
+          <ToggleButton value="te" sx={{ minHeight: 44 }}>తెలుగు</ToggleButton>
+        </ToggleButtonGroup>
+        <ToggleButtonGroup exclusive value={dir} onChange={(_, v) => v && setDir(v)} aria-label="Translation direction">
+          <ToggleButton value="kn" sx={{ minHeight: 44 }}>{NATIVE[lang].native} → English</ToggleButton>
+          <ToggleButton value="en" sx={{ minHeight: 44 }}>English → {NATIVE[lang].native}</ToggleButton>
+        </ToggleButtonGroup>
+      </Stack>
       {dir === "en" ? (
-        <EnglishToKannada />
+        <EnglishToNative key={lang} lang={lang} />
       ) : (
         <Grid container spacing={{ xs: 3, lg: 5 }}>
           <Grid size={{ xs: 12, lg: 8 }}>
@@ -165,13 +179,13 @@ export default function Page() {
               <Panel>
                 <Stack spacing={2}>
                   <TextField
-                    label="Type in Kannada"
+                    label={NATIVE[lang].sample}
                     value={text}
                     onChange={(e) => setText(e.target.value)}
                     multiline
                     minRows={3}
                     maxRows={8}
-                    slotProps={{ htmlInput: { lang: "kn", maxLength: 500 } }}
+                    slotProps={{ htmlInput: { lang, maxLength: 500 } }}
                     helperText={`${text.length}/500`}
                   />
                   <Button variant="contained" size="large" onClick={() => translate()} disabled={tr.streaming || !text.trim()} sx={{ alignSelf: { xs: "stretch", sm: "flex-start" } }}>
@@ -242,8 +256,8 @@ export default function Page() {
                       <Box sx={{ mt: 1.5, borderTop: 1, borderColor: "text.primary" }}>
                         {phrases.map((p, i) => (
                           <Stack key={i} direction={{ xs: "column", sm: "row" }} spacing={{ xs: 0.25, sm: 2 }} sx={{ py: 1.25, borderBottom: 1, borderColor: "divider" }}>
-                            <Typography lang="kn" className="kn" sx={{ flex: 1, color: "text.secondary" }}>
-                              {p.kannada}
+                            <Typography lang={lang} className={lang} sx={{ flex: 1, color: "text.secondary", overflowWrap: "anywhere" }}>
+                              {nativeOf(p)}
                             </Typography>
                             <Typography sx={{ flex: 1, fontWeight: 600 }}>{p.english}</Typography>
                           </Stack>
@@ -263,9 +277,9 @@ export default function Page() {
                                 <Typography sx={{ fontWeight: 750, letterSpacing: "-0.01em" }}>{w.word}</Typography>
                                 <Typography variant="body2" color="text.secondary">
                                   {w.meaning}{" "}
-                                  {w.kannada && (
-                                    <span lang="kn" className="kn">
-                                      · {w.kannada}
+                                  {nativeOf(w) && (
+                                    <span lang={lang} className={lang}>
+                                      · {nativeOf(w)}
                                     </span>
                                   )}
                                 </Typography>

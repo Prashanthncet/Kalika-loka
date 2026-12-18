@@ -21,7 +21,6 @@ import SkipPreviousRounded from "@mui/icons-material/SkipPreviousRounded";
 import VolumeOffRounded from "@mui/icons-material/VolumeOffRounded";
 import VolumeUpRounded from "@mui/icons-material/VolumeUpRounded";
 import { motion } from "motion/react";
-import Recorder from "@/components/Recorder";
 import { Confetti } from "@/components/motion";
 import { ErrorRetry, Eyebrow, LoadingBlock, Tag, Thinking } from "@/components/ui";
 import { api, useApi } from "@/lib/client";
@@ -29,8 +28,12 @@ import { useStream } from "@/lib/stream";
 import { buildLessonHtml, CAST, exportFileName, quizVerdict, sceneScript, type Lesson, type Line, type QuizScene, type Scene, type SceneType } from "./lesson";
 import { Caption, DiscussionBoard, Person, QuizBoard, SlideCard, STAGE_ACCENT, STAGE_MUTED, STAGE_TEXT, WhiteboardView } from "./Stage";
 import { canSpeak, onVoicesReady, speakLine } from "./voice";
+import MicAsk from "./MicAsk";
+import NativeLine from "./NativeLine";
+import { replyLines, scriptOf, toNative } from "./native";
+import RaiseHand from "./RaiseHand";
 
-type Me = { name: string; guest: boolean; supportLanguage: "kn" | "en"; audioConsent: boolean };
+type Me = { name: string; guest: boolean; supportLanguage: "kn" | "te" | "hi" | "en"; audioConsent: boolean };
 const TYPE_LABEL: Record<SceneType, string> = { slide: "Slide", whiteboard: "Whiteboard", quiz: "Quiz", discussion: "Discussion" };
 const SPEEDS = [0.85, 1, 1.2];
 
@@ -44,7 +47,8 @@ export default function Player({ id }: { id: string }) {
 
 function Classroom({ lesson, me }: { lesson: Lesson; me: Me | null }) {
   const n = lesson.outline.length;
-  const kn = me?.supportLanguage === "kn";
+  const kn = me?.supportLanguage === "kn"; // lessons carry a stored Kannada line; Telugu/Hindi students use "See in …" instead
+  const native = toNative(me?.supportLanguage);
   const studentName = me && !me.guest ? me.name.split(" ")[0] : undefined;
 
   const [scenes, setScenes] = useState<(Scene | null)[]>(lesson.scenes);
@@ -58,7 +62,6 @@ function Classroom({ lesson, me }: { lesson: Lesson; me: Me | null }) {
   const [noVoices, setNoVoices] = useState(false);
   const [quizPicks, setQuizPicks] = useState<Record<number, (number | null)[]>>({});
   const [handOpen, setHandOpen] = useState(false);
-  const [question, setQuestion] = useState("");
   const [answer, setAnswer] = useState("");
   const [answered, setAnswered] = useState<Record<number, string>>({});
   const [finished, setFinished] = useState(lesson.status === "finished");
@@ -166,20 +169,21 @@ function Classroom({ lesson, me }: { lesson: Lesson; me: Me | null }) {
   /* ---------- raise hand + discussion answer (streamed teacher reply) ---------- */
   const ask = useStream<{ text: string }>();
   const [askMode, setAskMode] = useState<"ask" | "discuss" | null>(null);
-  async function sendAsk(mode: "ask" | "discuss", text: string) {
-    if (!text.trim()) return;
+  /** Returns true when the teacher answered. Kannada/Telugu text always asks for an answer in that language. */
+  async function sendAsk(mode: "ask" | "discuss", text: string, explainIn = false): Promise<boolean> {
+    if (!text.trim()) return false;
     setPlaying(false);
     setAskMode(mode);
     if (mode === "discuss") setAnswered((a) => ({ ...a, [idx]: text.trim() }));
-    const d = await ask.start(`/classroom/lessons/${lesson.id}/ask`, { scene: idx, mode, text: text.trim() });
+    const wantsNative = explainIn || ["kn", "te"].includes(scriptOf(text));
+    const d = await ask.start(`/classroom/lessons/${lesson.id}/ask`, { scene: idx, mode, text: text.trim(), ...(wantsNative ? { explainIn: true } : {}) });
     if (d?.text) {
-      if (mode === "ask") {
-        setQuestion("");
-        setHandOpen(false);
-      }
+      if (mode === "ask") setHandOpen(false);
       setStarted(true);
-      say([{ speaker: "teacher", text: d.text }]);
+      say(replyLines(d.text));
+      return true;
     }
+    return false;
   }
   function raiseHand() {
     setPlaying(false);
@@ -329,32 +333,17 @@ function Classroom({ lesson, me }: { lesson: Lesson; me: Me | null }) {
 
         {/* captions */}
         <Box sx={{ mt: { xs: 1.5, md: 2.5 }, pt: 1.75, borderTop: "1px solid rgba(255,255,255,.1)" }}>
-          <Caption who={captionWho} text={captionText} lang={ask.streaming ? "en" : current?.lang} live={ask.streaming} />
+          <Caption who={captionWho} text={captionText} lang={ask.streaming ? undefined : current?.lang} live={ask.streaming} />
+          {started && !ask.streaming && current && (current.lang ?? "en") === "en" && scriptOf(current.text) === "en" && (
+            <NativeLine text={current.text} lang={native} onListen={() => setPlaying(false)} />
+          )}
           {noVoices && <Typography sx={{ fontSize: 12, color: STAGE_MUTED, mt: 0.5 }}>This browser has no speech voices, so captions move on by themselves.</Typography>}
         </Box>
       </Box>
 
       {/* raise hand panel */}
       <Collapse in={handOpen} unmountOnExit>
-        <Box sx={{ mt: 2, p: 2, borderRadius: "20px", border: 1, borderColor: "divider", bgcolor: "surfaceContainerLow" }}>
-          <Typography sx={{ fontWeight: 700, mb: 1 }}>Ask Ms. Kavya anything about this part</Typography>
-          <Stack direction={{ xs: "column", sm: "row" }} spacing={1}>
-            <TextField
-              size="small"
-              fullWidth
-              autoFocus
-              placeholder="e.g. Why do we say “have been” here?"
-              value={question}
-              onChange={(e) => setQuestion(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && void sendAsk("ask", question)}
-              slotProps={{ htmlInput: { maxLength: 600 } }}
-            />
-            <Button variant="contained" onClick={() => sendAsk("ask", question)} disabled={!question.trim() || ask.streaming} sx={{ flexShrink: 0, minHeight: 44 }}>
-              Ask
-            </Button>
-          </Stack>
-          {ask.streaming && askMode === "ask" && <Box sx={{ mt: 1.5 }}><Thinking label="Ms. Kavya is answering" note="Runs on this computer: about 20–40 seconds. Words appear in the captions as she writes." /></Box>}
-        </Box>
+        <RaiseHand audioConsent={!!me?.audioConsent} native={native} busy={ask.streaming && askMode === "ask"} onAsk={(t, explainIn) => sendAsk("ask", t, explainIn)} />
       </Collapse>
       {ask.error && <Box sx={{ mt: 2 }}><ErrorRetry error={ask.error} /></Box>}
 
@@ -363,7 +352,7 @@ function Classroom({ lesson, me }: { lesson: Lesson; me: Me | null }) {
       {started && captionText && (
         <Box aria-hidden sx={{ display: { xs: "block", md: "none" }, mb: 0.75, px: 1.75, py: 1, borderRadius: "16px", bgcolor: "espresso", color: STAGE_TEXT, boxShadow: "0 12px 30px -18px rgba(0,0,0,.7)" }}>
           <Typography sx={{ fontSize: 11, fontWeight: 800, letterSpacing: "0.14em", textTransform: "uppercase", color: STAGE_ACCENT }}>{captionWho ? CAST[captionWho].name : ""}</Typography>
-          <Typography className={current?.lang === "kn" && !ask.streaming ? "kn" : "serif"} sx={{ fontSize: 15.5, lineHeight: 1.3, color: STAGE_TEXT, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>
+          <Typography className={scriptOf(captionText) === "en" ? "serif" : scriptOf(captionText)} sx={{ fontSize: 15.5, lineHeight: 1.3, color: STAGE_TEXT, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>
             {captionText}
           </Typography>
         </Box>
@@ -402,7 +391,7 @@ function Classroom({ lesson, me }: { lesson: Lesson; me: Me | null }) {
           </Tooltip>
         )}
         <Box sx={{ flex: 1 }} />
-        <Button size="small" onClick={() => setRate(SPEEDS[(SPEEDS.indexOf(rate) + 1) % SPEEDS.length])} aria-label={`Speed ${rate}x`} sx={{ minWidth: 0, px: 1.25, height: 40, fontWeight: 750, color: "text.secondary" }}>
+        <Button size="small" onClick={() => setRate(SPEEDS[(SPEEDS.indexOf(rate) + 1) % SPEEDS.length])} aria-label={`Speed ${rate}x`} sx={{ minWidth: 44, px: 1.25, height: 44, fontWeight: 750, color: "text.secondary" }}>
           {rate}×
         </Button>
         <IconButton aria-label={muted ? "Turn voice on" : "Mute voice"} onClick={() => setMuted((m) => !m)} sx={{ width: 44, height: 44 }}>
@@ -513,7 +502,7 @@ function DiscussionAnswer({ me, value, onChange, sent, busy, onSend }: { me: Me 
     <Box component={motion.div} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} sx={{ bgcolor: "#fbf8f2", borderRadius: "18px", p: { xs: 1.75, md: 2.25 }, color: "#1b1511" }}>
       <Typography sx={{ fontWeight: 750, color: "#b45f2b", fontSize: 14, mb: 1 }}>Ms. Kavya calls on you: say or type your answer</Typography>
       <Box sx={{ "& .MuiTypography-root": { color: "#1b1511" } }}>
-        <Recorder audioConsent={!!me?.audioConsent} onTranscript={(t) => onChange(value ? `${value} ${t}` : t)} />
+        <MicAsk audioConsent={!!me?.audioConsent} disabled={busy} label="Speak your answer" onText={(t) => onChange(value ? `${value} ${t}` : t)} />
       </Box>
       <TextField
         multiline

@@ -2,6 +2,7 @@ import { HttpError, limitOrThrow, route } from "@/lib/api";
 import { reviewMessages, TalkReviewSchema } from "@/lib/ai/talk";
 import { TalkSession, type TalkCorrection } from "@/lib/models/talk";
 import { streamJson } from "@/lib/providers/stream";
+import { markMissionStep } from "@/lib/mission";
 import { oid } from "@/lib/services";
 import { rememberFrom } from "@/lib/talk/memory";
 import { contentWords, sessionStats, vocabStats } from "@/lib/talk/metrics";
@@ -55,6 +56,7 @@ export const POST = route({}, async ({ user, params }) => {
       };
       await TalkSession.updateOne({ _id: s._id }, { $set: { report, ended: true, endedAt: new Date() } });
       await rememberFrom(user._id, { interests: r.interests, goals: r.goals, facts: r.facts }, s.topicLabel);
+      await markMissionStep(user._id, "conversation"); // daily mission; never throws
       return { report };
     },
     { maxTokens: 450, temperature: 0.3 },

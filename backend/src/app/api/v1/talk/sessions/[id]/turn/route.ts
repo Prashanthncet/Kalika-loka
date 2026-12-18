@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { HttpError, limitOrThrow, route } from "@/lib/api";
-import { talkMessages, talkSystem, TalkReplySchema, TOPICS } from "@/lib/ai/talk";
+import { indicLang, indicMeaning, isEcho, repeatCheck, talkMessages, talkSystem, TalkReplySchema, TOPICS } from "@/lib/ai/talk";
 import { TalkSession, type TalkTurn } from "@/lib/models/talk";
 import { streamJson } from "@/lib/providers/stream";
 import { logActivity, oid, recordMistakes, requireFlag } from "@/lib/services";
@@ -29,6 +29,11 @@ export const POST = route({}, async ({ req, user, params }) => {
   const w = countWords(body.text);
   const f = fillerCount(body.text);
   const metrics = { words: w, wpm: body.spoken ? wpm(w, body.durationMs) : null, fillers: f.total, fillerWords: f.byWord };
+  const lastTutor = [...s.turns].reverse().find((t) => t.role === "assistant");
+  const repeatState = repeatCheck(lastTutor?.target, body.text);
+  const repeat = repeatState === "none" ? null : { state: repeatState, target: lastTutor!.target! };
+  const indic = repeat ? null : indicLang(body.text);
+  const indicEnglish = indic ? await indicMeaning(body.text, indic) : null;
   const focus = s.focusCategory ? focusFor(s.focusCategory) : null;
   const system = talkSystem({
     learner: { level: user.level ?? "beginner", supportLanguage: user.supportLanguage ?? "kn" },
@@ -36,6 +41,9 @@ export const POST = route({}, async ({ req, user, params }) => {
     focusTip: focus?.tip,
     length: s.length === "short" ? "short" : "normal",
     memory: await memoryContext(user._id),
+    indic,
+    indicEnglish,
+    repeat,
   });
   const msgs = talkMessages(system, s.turns.map((t) => ({ role: t.role, text: t.text ?? "" })), body.text);
   const started = Date.now();
@@ -45,16 +53,20 @@ export const POST = route({}, async ({ req, user, params }) => {
     msgs,
     "talk:turn",
     async (r) => {
+      // Never echo the learner's own English back as a lesson; while they retry, the target stays the same.
+      if (r.teach && (repeat || isEcho(body.text, r.teach.say_it))) r.teach = null;
+      if (repeat?.state === "retry" && r.correction) r.correction.corrected = repeat.target;
+      const target = repeat?.state === "retry" ? repeat.target : (r.teach?.say_it ?? undefined);
       const learner: TalkTurn = { role: "user", text: body.text, spoken: body.spoken, durationMs: body.durationMs, ...metrics, at: new Date(started) };
-      const tutor: TalkTurn = { role: "assistant", text: r.reply, correction: r.correction, natural: r.natural, slips: r.slips, kannadaHint: r.kannada_hint, latencyMs: Date.now() - started, at: new Date() };
+      const tutor: TalkTurn = { role: "assistant", text: r.reply, correction: r.correction, natural: r.natural, slips: r.slips, teach: r.teach, target, kannadaHint: r.kannada_hint, latencyMs: Date.now() - started, at: new Date() };
       await TalkSession.updateOne({ _id: s._id }, { $push: { turns: { $each: [learner, tutor] } } });
       const issues = [
         ...(r.correction ? [{ category: r.correction.category, span: r.correction.original, replacement: r.correction.corrected, explanation_simple: r.correction.why || "Corrected in Talk.", example: r.natural }] : []),
         ...r.slips.map((x) => ({ category: x.category || "other", span: x.original, replacement: x.corrected, explanation_simple: "A small slip noticed during Talk.", example: "" })),
       ];
       await Promise.all([recordMistakes(user._id, issues, "talk"), logActivity(user._id, "talk", s.topicLabel).catch((e: Error) => console.error("[activity]", e.message))]);
-      return { metrics, saved: issues.length };
+      return { metrics, saved: issues.length, repeat: repeat?.state ?? null, teach: r.teach };
     },
-    { maxTokens: 400, temperature: 0.5 },
+    { maxTokens: 520, temperature: 0.5 },
   );
 });

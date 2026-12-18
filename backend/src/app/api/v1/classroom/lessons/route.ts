@@ -55,6 +55,6 @@ export const POST = route({}, async ({ req, user }) => {
       });
       return { id: String(doc._id), outline: n.scenes, title: n.title };
     },
-    { maxTokens: 260, temperature: 0.5 },
+    { maxTokens: 1024, temperature: 0.5 }, // Gemini counts hidden thinking against max_tokens
   );
 });

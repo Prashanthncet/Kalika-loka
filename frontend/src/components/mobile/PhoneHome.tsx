@@ -29,6 +29,7 @@ import WorkspacePremiumOutlined from "@mui/icons-material/WorkspacePremiumOutlin
 import { CountUp, ProgressRing } from "../motion";
 import { nav } from "../nav";
 import { label, useApi } from "@/lib/client";
+import MissionCard from "../mission/MissionCard";
 import Carousel, { type Slide } from "./Carousel";
 import TalkFab from "./TalkFab";
 
@@ -200,6 +201,11 @@ export default function PhoneHome({ data, first, part, today, kn, extras }: { da
           </Box>
         </Box>
       </In>
+
+      {/* Daily speaking mission (hidden if it cannot load) */}
+      <Box sx={{ mt: 2, "&:empty": { display: "none" } }}>
+        <MissionCard compact />
+      </Box>
 
       {/* Shortcut circles: every practice section */}
       <In i={1}>

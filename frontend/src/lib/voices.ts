@@ -43,9 +43,9 @@ export function browserVoices(): SpeechSynthesisVoice[] {
 }
 
 /** Best installed English voice for a preset (by name hint), else any English voice. */
-export function pickBrowserVoice(p: VoicePreset, lang: "en" | "kn"): SpeechSynthesisVoice | undefined {
+export function pickBrowserVoice(p: VoicePreset, lang: "en" | "kn" | "te" | "hi"): SpeechSynthesisVoice | undefined {
   const all = browserVoices();
-  const prefix = lang === "kn" ? "kn" : "en";
+  const prefix = lang;
   let pool = all.filter((v) => v.lang.toLowerCase().startsWith(prefix));
   // "male" is a substring of "female": keep the genders apart explicitly.
   if (p.group === "Male" || p.id === "k2") pool = pool.filter((v) => !/female|aria|jenny|zira|hazel|susan|samantha|neerja|heera|sonia|libby/i.test(v.name));

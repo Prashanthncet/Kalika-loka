@@ -8,6 +8,9 @@ import CheckRounded from "@mui/icons-material/CheckRounded";
 import CloseRounded from "@mui/icons-material/CloseRounded";
 import PanToolRounded from "@mui/icons-material/PanToolRounded";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { Portrait } from "@/components/art/Portrait";
+import type { PortraitName } from "@/components/art/names";
+import { splitScripts } from "./native";
 import { CAST, gradeQuiz, type DiscussionScene, type QuizScene, type SlideScene, type Speaker, type WhiteboardScene } from "./lesson";
 
 /* Fixed "object" colours: a chalkboard is dark in both themes, chalk is cream. */
@@ -26,6 +29,7 @@ const AVATAR_BG: Record<Speaker, string> = {
   rohan: "#5a6f8f",
 };
 
+const PORTRAIT: Partial<Record<Speaker, PortraitName>> = { teacher: "kavya", arjun: "arjun", meera: "meera", rohan: "rohan" };
 
 /** A person on stage: an illustrated portrait (or "You"), a pulsing ring while speaking, three dots while thinking. */
 export function Person({ who, speaking, thinking, hand, size = 64, compact }: { who: Speaker; speaking?: boolean; thinking?: boolean; hand?: boolean; size?: number; compact?: boolean }) {
@@ -61,7 +65,7 @@ export function Person({ who, speaking, thinking, hand, size = 64, compact }: { 
             overflow: "hidden",
           }}
         >
-          {c.initials}
+          {PORTRAIT[who] ? <Portrait name={PORTRAIT[who]} speaking={speaking} /> : c.initials}
         </Box>
         {hand && (
           <Box component={motion.span} initial={{ y: 6, opacity: 0 }} animate={{ y: 0, opacity: 1 }} sx={{ position: "absolute", top: -8, right: -8, width: 26, height: 26, borderRadius: "50%", bgcolor: STAGE_ACCENT, display: "grid", placeItems: "center" }}>
@@ -87,7 +91,10 @@ export function Person({ who, speaking, thinking, hand, size = 64, compact }: { 
 }
 
 /** Caption strip under the stage, serif italic, with the speaker's name in small caps. */
-export function Caption({ who, text, lang, live }: { who?: Speaker; text: string; lang?: "en" | "kn"; live?: boolean }) {
+export function Caption({ who, text, lang, live }: { who?: Speaker; text: string; lang?: "en" | "kn" | "te" | "hi"; live?: boolean }) {
+  // Each paragraph gets its own script font: a reply can be an English sentence followed by a Kannada/Telugu line.
+  const parts = splitScripts(text).map((p) => (p.lang === "en" && lang && lang !== "en" ? { ...p, lang } : p));
+  const paras = parts.length ? parts : [{ text, lang: lang ?? "en" }];
   return (
     <Box aria-live="polite" sx={{ minHeight: { xs: 72, md: 64 }, px: { xs: 0.5, md: 1 }, display: "flex", gap: 1.5, alignItems: "baseline", flexWrap: "wrap" }}>
       {who && (
@@ -96,19 +103,28 @@ export function Caption({ who, text, lang, live }: { who?: Speaker; text: string
         </Typography>
       )}
       <AnimatePresence mode="wait">
-        <Typography
+        <Box
           key={text.slice(0, 40)}
-          component={motion.p}
+          component={motion.div}
           initial={{ opacity: 0, y: 6 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.25 }}
-          className={lang === "kn" ? "kn" : "serif"}
-          sx={{ m: 0, flex: "1 1 260px", fontSize: { xs: 18, md: 21 }, lineHeight: 1.35, color: STAGE_TEXT, fontStyle: lang === "kn" ? "normal" : undefined }}
+          sx={{ m: 0, flex: "1 1 260px", minWidth: 0, display: "flex", flexDirection: "column", gap: 0.75 }}
         >
-          {text}
-          {live && <Box component="span" sx={{ display: "inline-block", width: 8, height: 18, ml: 0.5, bgcolor: STAGE_ACCENT, verticalAlign: "text-bottom", animation: "kl-blink 1s steps(2) infinite", "@keyframes kl-blink": { "50%": { opacity: 0 } } }} />}
-        </Typography>
+          {paras.map((p, i) => (
+            <Typography
+              key={i}
+              component="p"
+              lang={p.lang}
+              className={p.lang === "en" ? "serif" : p.lang}
+              sx={{ m: 0, fontSize: { xs: 18, md: 21 }, lineHeight: p.lang === "en" ? 1.35 : 1.6, color: STAGE_TEXT, fontStyle: p.lang === "en" ? undefined : "normal", overflowWrap: "anywhere" }}
+            >
+              {p.text}
+              {live && i === paras.length - 1 && <Box component="span" sx={{ display: "inline-block", width: 8, height: 18, ml: 0.5, bgcolor: STAGE_ACCENT, verticalAlign: "text-bottom", animation: "kl-blink 1s steps(2) infinite", "@keyframes kl-blink": { "50%": { opacity: 0 } } }} />}
+            </Typography>
+          ))}
+        </Box>
       </AnimatePresence>
     </Box>
   );

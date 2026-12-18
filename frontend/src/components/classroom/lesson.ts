@@ -30,7 +30,7 @@ export type Lesson = {
 
 export type Speaker = "teacher" | "arjun" | "meera" | "student" | "rohan";
 /** One spoken line. `cue` tells the stage what to reveal while it is spoken (e.g. whiteboard step 2). */
-export type Line = { speaker: Speaker; text: string; lang?: "en" | "kn"; cue?: number; callOn?: boolean };
+export type Line = { speaker: Speaker; text: string; lang?: "en" | "kn" | "te" | "hi"; cue?: number; callOn?: boolean };
 
 export const CAST: Record<Speaker, { name: string; initials: string; role: string }> = {
   teacher: { name: "Ms. Kavya", initials: "K", role: "Teacher" },

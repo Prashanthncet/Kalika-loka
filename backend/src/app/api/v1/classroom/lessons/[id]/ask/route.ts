@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { teacherMessages } from "@/lib/ai/classroom";
+import { teacherMaxTokens, teacherMessages } from "@/lib/ai/classroom";
 import { HttpError, limitOrThrow, route } from "@/lib/api";
 import type { Scene } from "@/lib/classroom/schema";
 import { sceneSummary } from "@/lib/classroom/service";
@@ -11,6 +11,7 @@ const body = z.object({
   scene: z.number().int().min(0).max(20),
   mode: z.enum(["ask", "discuss"]).default("ask"),
   text: z.string().trim().min(1).max(600),
+  explainIn: z.boolean().optional(),
 });
 
 /** "Raise hand" question, or the student's answer at a discussion scene: Ms. Kavya replies (streamed). */
@@ -22,9 +23,9 @@ export const POST = route({}, async ({ req, user, params }) => {
   if (!l) throw new HttpError(404, "not_found", "Lesson not found.");
   const summary = sceneSummary(l.scenes?.[b.scene] as Scene | null, l.outline[b.scene]?.title ?? l.title);
   return streamText(
-    teacherMessages({ mode: b.mode, lessonTitle: l.title, sceneSummary: summary, text: b.text, learner: { level: l.level, supportLanguage: user.supportLanguage } }),
+    teacherMessages({ mode: b.mode, lessonTitle: l.title, sceneSummary: summary, text: b.text, learner: { level: l.level, supportLanguage: user.supportLanguage }, explainIn: b.mode === "ask" && b.explainIn === true }),
     `classroom:${b.mode}`,
     undefined,
-    { maxTokens: 220, temperature: 0.4 },
+    { maxTokens: teacherMaxTokens(b.mode === "ask" && b.explainIn === true), temperature: 0.4, reasoningEffort: "minimal" },
   );
 });

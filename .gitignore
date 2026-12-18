@@ -1,0 +1,43 @@
+# Secrets: never commit API keys or passwords
+.env
+.env.*
+!.env.example
+*.pem
+
+# Dependencies and build output
+node_modules/
+.next/
+out/
+dist/
+build/
+*.tsbuildinfo
+next-env.d.ts
+
+# Local data (embedded MongoDB)
+.data/
+
+# Python (backend/ai-service)
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# Test and screenshot output (regenerate any time)
+coverage/
+responsive-shots/
+test-results/
+playwright-report/
+
+# Logs
+*.log
+npm-debug.log*
+
+# Editor and OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Claude Code local settings (the shared skills in .claude/skills are kept)
+.claude/settings.local.json

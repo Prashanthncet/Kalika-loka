@@ -20,11 +20,14 @@ export interface TalkTurn {
   natural?: string;
   slips?: TalkSlip[];
   kannadaHint?: string;
+  teach?: { meaning: string; say_it: string; note?: string } | null;
+  /** Sentence the learner is asked to repeat next (from a teach card, or a correction while they retry). */
+  target?: string;
   latencyMs?: number;
 }
 export interface TalkSessionDoc {
   userId: Id;
-  topic: string; // key: free | my_day | college | career | hobbies | focus
+  topic: string; // key: see TOPICS in lib/ai/talk.ts, or "focus"
   topicLabel: string;
   focusCategory?: string;
   length: "short" | "normal";
@@ -59,6 +62,8 @@ export const TalkSession = define<TalkSessionDoc>(
         natural: String,
         slips: Schema.Types.Mixed,
         kannadaHint: String,
+        teach: Schema.Types.Mixed,
+        target: String,
         latencyMs: Number,
       },
     ],

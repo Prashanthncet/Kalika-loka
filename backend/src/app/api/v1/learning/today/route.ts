@@ -22,6 +22,7 @@ export const GET = route({}, async ({ user }) => {
 
   return {
     name: user.name,
+    supportLanguage: user.supportLanguage,
     streak: days,
     ...levelInfo(xp),
     badges: badges(counts, mastered.length, days),

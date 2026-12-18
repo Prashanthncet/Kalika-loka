@@ -2,7 +2,7 @@ import mongoose, { InferSchemaType, Model } from "mongoose";
 
 export const LEVELS = ["beginner", "elementary", "intermediate", "advanced"] as const;
 export const GOALS = ["college", "interview", "placement", "daily_conversation", "presentations"] as const;
-export const SUPPORT_LANGUAGES = ["kn", "en"] as const; // language packs: add hi, te, ta, ml later
+export const SUPPORT_LANGUAGES = ["kn", "te", "hi", "en"] as const; // language packs: add ta, ml later (see lib/languages.ts)
 
 const userSchema = new mongoose.Schema(
   {

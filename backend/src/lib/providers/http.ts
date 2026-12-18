@@ -25,6 +25,15 @@ type Opts = {
   raw?: boolean;
 };
 
+/** A clear reason for the person reading the error, instead of one hint for every failure. */
+export function statusHint(status: number, fallback: string) {
+  if (status === 401 || status === 403) return "The API key was rejected. Check LLM_API_KEY in backend/.env.";
+  if (status === 404) return "The model name was not found. Check LLM_MODEL in backend/.env.";
+  if (status === 429) return "The model's rate limit was reached. Wait about a minute and try again.";
+  if (status >= 500) return "The model service is busy right now. Please try again in a moment.";
+  return fallback;
+}
+
 /** fetch with timeout, retry on network errors/5xx, usage tracking. Never logs bodies. */
 export async function providerFetch(url: string, o: Opts): Promise<Response> {
   const attempts = (o.retries ?? 1) + 1;
@@ -42,9 +51,10 @@ export async function providerFetch(url: string, o: Opts): Promise<Response> {
       void track(o, res.ok ? "ok" : "error", Date.now() - t0);
       if (res.status >= 500 || res.status === 503) {
         last = new Error(`status ${res.status}`);
+        if (i < attempts - 1) await new Promise((r) => setTimeout(r, 600 * (i + 1)));
         continue;
       }
-      if (!res.ok) throw new ProviderError(o.provider, o.hint, `status ${res.status}`);
+      if (!res.ok) throw new ProviderError(o.provider, statusHint(res.status, o.hint), `status ${res.status}`);
       return res;
     } catch (e) {
       if (e instanceof ProviderError) throw e;
@@ -52,7 +62,8 @@ export async function providerFetch(url: string, o: Opts): Promise<Response> {
       last = e;
     }
   }
-  throw new ProviderError(o.provider, o.hint, last);
+  const m = /status (\d+)/.exec(String((last as Error)?.message ?? ""));
+  throw new ProviderError(o.provider, m ? statusHint(Number(m[1]), o.hint) : o.hint, last);
 }
 
 async function track(o: Opts, status: string, latencyMs: number) {

@@ -8,7 +8,13 @@ const schema = z.object({
   LLM_PROVIDER: z.enum(["openai", "ollama"]).default("openai"),
   LLM_BASE_URL: z.string().default("https://api.groq.com/openai/v1"),
   LLM_API_KEY: z.string().optional(),
+  /** Optional second key (ideally from a different Google project = separate free quota), tried when the first is rate-limited. */
+  LLM_API_KEY_2: z.string().optional(),
   LLM_MODEL: z.string().default("llama-3.3-70b-versatile"),
+  /** Tried automatically when LLM_MODEL is busy (429/5xx). Empty = no fallback. */
+  LLM_FALLBACK_MODEL: z.string().default(""),
+  /** Gemini model that transcribes + identifies the language of spoken audio (falls back to LLM_MODEL, then LLM_FALLBACK_MODEL). */
+  STT_MODEL: z.string().default("gemini-3.1-flash-lite"),
   OLLAMA_URL: z.string().default("http://127.0.0.1:11434"),
   OLLAMA_MODEL: z.string().default("qwen3:4b-instruct"),
   // Hybrid Qwen3 tags (qwen3:4b, qwen3:8b) think before answering; set true to send think:false (Ollama API docs). Not needed for *-instruct tags.
@@ -32,6 +38,8 @@ let cached: z.infer<typeof schema> | undefined;
 
 /** Validated server-side env. Throws a clear error when misconfigured. */
 export function env() {
+  // In development re-read the environment every call, so editing backend/.env takes effect without a restart.
+  if (process.env.NODE_ENV !== "production") return schema.parse(process.env);
   cached ??= schema.parse(process.env);
   return cached;
 }

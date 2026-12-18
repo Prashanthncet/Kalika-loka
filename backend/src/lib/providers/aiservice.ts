@@ -18,11 +18,12 @@ async function indictrans(text: string, src: string, tgt: string): Promise<strin
 }
 
 /** Translation adapter: AI4Bharat IndicTrans2 behind the Python service. Returns a faithful draft only. */
+export const translateToEnglish = (text: string, indicCode: string) => indictrans(text, indicCode, "eng_Latn");
 export const translateKannadaToEnglish = (text: string) => indictrans(text, "kan_Knda", "eng_Latn");
-export const translateEnglishToKannada = (text: string) => indictrans(text, "eng_Latn", "kan_Knda");
+export const translateFromEnglish = (text: string, indicCode: string) => indictrans(text, "eng_Latn", indicCode);
 
 /** Speech-to-text adapter: faster-whisper behind the Python service. Audio is forwarded and never stored. */
-export async function transcribe(audio: Blob, filename: string, language: "en" | "kn") {
+export async function transcribe(audio: Blob, filename: string, language: "en" | "kn" | "te" | "hi") {
   const form = new FormData();
   form.set("file", audio, filename);
   form.set("language", language);
@@ -39,7 +40,7 @@ export async function transcribe(audio: Blob, filename: string, language: "en" |
 }
 
 /** Text-to-speech adapter: Kokoro (Piper fallback) behind the Python service. Clients fall back to browser SpeechSynthesis on failure. */
-export async function synthesize(text: string, lang: "en" | "kn", voice?: string): Promise<ArrayBuffer> {
+export async function synthesize(text: string, lang: "en" | "kn" | "te" | "hi", voice?: string): Promise<ArrayBuffer> {
   const res = await providerFetch(`${env().AI_SERVICE_URL}/tts`, {
     provider: "Text-to-speech service",
     task: "tts",

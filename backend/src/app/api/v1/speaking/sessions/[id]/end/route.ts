@@ -2,6 +2,7 @@ import { HttpError, route } from "@/lib/api";
 import { reportMessages, RolePlayReportSchema, unusedPhrases } from "@/lib/ai/speaking";
 import { Scenario, SpeakingSession } from "@/lib/models/content";
 import { chatJson, LlmOutputError } from "@/lib/providers/llm";
+import { markMissionStep } from "@/lib/mission";
 import { oid } from "@/lib/services";
 
 /**
@@ -42,5 +43,6 @@ export const POST = route({}, async ({ user, params }) => {
   s.summary = summary;
   s.ended = true;
   await s.save();
+  if (learnerTurns.length) await markMissionStep(user._id, "conversation"); // daily mission; never throws
   return { summary, turns: learnerTurns.length };
 });

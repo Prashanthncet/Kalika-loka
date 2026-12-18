@@ -26,15 +26,22 @@ export const TutorResponseSchema = z.object({
 });
 export type TutorResponse = z.infer<typeof TutorResponseSchema>;
 
+// `source`/`native` are the learner's own language (Kannada, Telugu or Hindi). Older saved history used the keys `kannada`; both are accepted.
+const PhraseSchema = z
+  .object({ source: z.string().optional(), kannada: z.string().optional(), english: z.string() })
+  .transform((p) => ({ source: p.source ?? p.kannada ?? "", english: p.english }));
+const VocabSchema = z
+  .object({ word: z.string(), meaning: z.string(), native: z.string().optional(), kannada: z.string().optional() })
+  .transform((v) => ({ word: v.word, meaning: v.meaning, native: v.native ?? v.kannada ?? "" }));
+
 export const TranslationSchema = z.object({
   natural_english: z.string().min(1),
   professional_english: z.string().min(1),
   literal_meaning: z.string().default(""),
-  phrases: z.array(z.object({ kannada: z.string(), english: z.string() })).max(12).default([]),
-  vocabulary: z
-    .array(z.object({ word: z.string(), meaning: z.string(), kannada: z.string().default("") }))
-    .max(8)
-    .default([]),
+  /** The English sentence explained back in the learner's language, so they can confirm the meaning was kept. */
+  back_translation: z.string().default(""),
+  phrases: z.array(PhraseSchema).max(12).default([]),
+  vocabulary: z.array(VocabSchema).max(8).default([]),
   grammar_note: z.string().default(""),
   try_prompt: z.string().default("Now try saying it in English in your own words."),
 });
@@ -54,7 +61,20 @@ export const WritingSchema = z.object({
 export type WritingResult = z.infer<typeof WritingSchema>;
 
 export const SpeakingSummarySchema = z.object({
+  /** Interview sessions only: a yes/no rubric (never a numeric score, PRD section 2). */
+  checklist: z.array(z.object({ criterion: z.string(), met: z.boolean(), tip: z.string().default("") })).max(6).optional(),
   strengths: z.array(z.string()).default([]),
   focus_areas: z.array(z.string()).default([]),
   next_step: z.string().default(""),
 });
+
+/** Mock-interview answer feedback: a checklist rubric (never a score), a grammar-fixed version and a stronger version using only the learner's facts. */
+export const InterviewFeedbackSchema = z.object({
+  summary: z.string().min(1),
+  checklist: z.array(z.object({ criterion: z.string(), met: z.boolean(), tip: z.string().default("") })).min(1).max(6),
+  corrected_answer: z.string().default(""),
+  stronger_answer: z.string().default(""),
+  issues: z.array(IssueSchema).max(4).default([]),
+  encouragement: z.string().default(""),
+});
+export type InterviewFeedback = z.infer<typeof InterviewFeedbackSchema>;
