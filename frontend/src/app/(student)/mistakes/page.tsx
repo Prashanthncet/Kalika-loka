@@ -15,9 +15,7 @@ import MistakeCard, { type MistakeItem } from "@/components/talk/MistakeCard";
 import ReviewDrill from "@/components/talk/ReviewDrill";
 import Sparkline from "@/components/talk/Sparkline";
 import type { Focus } from "@/components/talk/types";
-import { EmptyArt } from "@/components/art/EmptyArt";
 import { EmptyState, ErrorRetry, Eyebrow, LoadingBlock, PageHeader, Panel, Stat } from "@/components/ui";
-import { SectionArt } from "@/components/art/SectionArt";
 import { api, useApi } from "@/lib/client";
 
 type Cat = { category: string; label: string; count: number; open: number; mastered: number; due: number; spark: number[] };
@@ -48,7 +46,7 @@ export default function MistakesPage() {
 
   return (
     <>
-      <PageHeader art={<SectionArt name="mistakes" />}
+      <PageHeader
         eyebrow="Mistake book"
         title="Every slip,"
         accent="a lesson"
@@ -62,7 +60,6 @@ export default function MistakesPage() {
 
       {d.total === 0 ? (
         <EmptyState
-          art={<EmptyArt kind="success" />}
           title="No mistakes yet — nice."
           text="Have a conversation in Talk. Each correction (and the small slips) will be saved here for spaced review."
           action={

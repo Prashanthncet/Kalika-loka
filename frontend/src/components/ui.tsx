@@ -12,7 +12,6 @@ import type { SxProps, Theme } from "@mui/material/styles";
 import ArrowOutwardRounded from "@mui/icons-material/ArrowOutwardRounded";
 import { motion } from "motion/react";
 import type { ApiError } from "@/lib/client";
-import { EmptyArt } from "./art/EmptyArt";
 
 /* ───────────────────────── Editorial building blocks ─────────────────────────
  * The look: an eyebrow (small spaced caps), a heavy headline with a serif-italic accent,
@@ -218,9 +217,9 @@ export function Thinking({ label = "Thinking", note }: { label?: string; note?: 
 export function EmptyState({ title, text, action, art }: { title: string; text?: string; action?: React.ReactNode; art?: React.ReactNode | false }) {
   return (
     <Box sx={{ py: { xs: 4, md: 5.5 }, px: 2, textAlign: "center", border: "1px dashed", borderColor: "divider", borderRadius: "20px" }}>
-      {art !== false && (
+      {art && (
         <Box aria-hidden sx={{ width: { xs: 150, md: 184 }, aspectRatio: "4 / 3", mx: "auto", mb: 1.5 }}>
-          {art ?? <EmptyArt kind="empty" />}
+          {art}
         </Box>
       )}
       <Typography className="serif" sx={{ fontSize: { xs: 26, md: 32 }, lineHeight: 1.1 }}>

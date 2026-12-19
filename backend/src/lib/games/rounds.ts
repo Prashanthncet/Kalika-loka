@@ -1,9 +1,10 @@
+import { ERROR_POOL, GAP_POOL, ORDER_POOL, POLITE_POOL, SPELL_POOL, SPRINT_POOL } from "./pools";
 import { HttpError } from "../api";
 import { Vocab, Word } from "../models/content";
-import { GAMES, type GameId } from "../models/games";
-import type { UserDoc } from "../models/user";
-import { ERROR_BANK, ORDER_BANK, type ErrorItem, type Level, type OrderItem } from "./bank";
-import { GAP_BANK, POLITE_BANK, SPELL_BANK, SPRINT_BANK, type GapItem, type PoliteItem, type SpellItem, type SprintItem } from "./bank-quiz";
+import { GameScore, GAMES, type GameId } from "../models/games";
+import { LEVELS, type UserDoc } from "../models/user";
+import type { ErrorItem, Level, OrderItem } from "./bank";
+import type { GapItem, PoliteItem, SpellItem, SprintItem } from "./bank-quiz";
 import { buildPairs, correctedSentence, pickItems, ROUND_SIZE, shuffle, shuffledTiles, tokens, wrongRange } from "./grade";
 
 export const GAME_META: Record<GameId, { title: string; blurb: string }> = {
@@ -18,13 +19,13 @@ export const GAME_META: Record<GameId, { title: string; blurb: string }> = {
 
 /** Number of hand-checked items per game for the hub (Pairs uses the learner's own words). */
 export const BANK_COUNTS: Record<GameId, number> = {
-  detective: ERROR_BANK.length,
-  order: ORDER_BANK.length,
+  detective: ERROR_POOL.length,
+  order: ORDER_POOL.length,
   pairs: 0,
-  gap: GAP_BANK.length,
-  spell: SPELL_BANK.length,
-  sprint: SPRINT_BANK.length,
-  polite: POLITE_BANK.length,
+  gap: GAP_POOL.length,
+  spell: SPELL_POOL.length,
+  sprint: SPRINT_POOL.length,
+  polite: POLITE_POOL.length,
 };
 
 export function gameParam(g: string | undefined): GameId {
@@ -67,14 +68,39 @@ export function spellView(it: SpellItem, kannada: boolean) {
   return { id: it.id, level: it.level, word: it.word, alt: it.alt ?? [], meaning: it.meaning, kannada: kannada ? it.kannada : "", tip: it.tip };
 }
 
+/** How many recently served item ids to remember per learner per game. */
+const SEEN_CAP = 3000;
+
+/**
+ * Pick a round the learner has not seen yet: items at their level first, then the next level up or down.
+ * Served ids are remembered (GameScore.seen), so nothing repeats until the whole nearby pool has been played;
+ * then that pool starts a fresh cycle (still avoiding the items the device just showed).
+ */
+export async function pickFresh<T extends { id: string; level: Level }>(bank: readonly T[], game: GameId, user: UserDoc, exclude: string[] = []): Promise<T[]> {
+  const level = user.level as Level;
+  const li = LEVELS.indexOf(level);
+  const near = bank.filter((x) => Math.abs(LEVELS.indexOf(x.level) - li) <= 1);
+  const pool = near.length >= ROUND_SIZE * 3 ? near : bank;
+  const doc = await GameScore.findOne({ userId: user._id, game }, { seen: 1 }).lean();
+  let seen = doc?.seen ?? [];
+  const inPool = new Set(pool.map((x) => x.id));
+  const seenSet = new Set(seen);
+  const fresh = pool.filter((x) => !seenSet.has(x.id) && !exclude.includes(x.id)).length;
+  if (fresh < ROUND_SIZE) seen = seen.filter((id) => !inPool.has(id)); // whole pool played: new cycle
+  const items = pickItems(pool, level, ROUND_SIZE, Math.random, [...seen, ...exclude]);
+  const next = [...seen.filter((id) => !items.some((x) => x.id === id)), ...items.map((x) => x.id)].slice(-SEEN_CAP);
+  await GameScore.updateOne({ userId: user._id, game }, { $set: { seen: next } }, { upsert: true, setDefaultsOnInsert: false });
+  return items;
+}
+
 export async function buildRound(game: GameId, user: UserDoc, exclude: string[] = []) {
   const level = user.level as Level;
-  if (game === "detective") return { game, level, items: pickItems(ERROR_BANK, level, ROUND_SIZE, Math.random, exclude).map(detectiveView) };
-  if (game === "order") return { game, level, items: pickItems(ORDER_BANK, level, ROUND_SIZE, Math.random, exclude).map(orderView) };
-  if (game === "gap") return { game, level, items: pickItems(GAP_BANK, level, ROUND_SIZE, Math.random, exclude).map(gapView) };
-  if (game === "sprint") return { game, level, items: pickItems(SPRINT_BANK, level, ROUND_SIZE, Math.random, exclude).map(sprintView) };
-  if (game === "polite") return { game, level, items: pickItems(POLITE_BANK, level, ROUND_SIZE, Math.random, exclude).map(politeView) };
-  if (game === "spell") return { game, level, items: pickItems(SPELL_BANK, level, ROUND_SIZE, Math.random, exclude).map((it) => spellView(it, user.supportLanguage === "kn")) };
+  if (game === "detective") return { game, level, items: (await pickFresh(ERROR_POOL, game, user, exclude)).map(detectiveView) };
+  if (game === "order") return { game, level, items: (await pickFresh(ORDER_POOL, game, user, exclude)).map(orderView) };
+  if (game === "gap") return { game, level, items: (await pickFresh(GAP_POOL, game, user, exclude)).map(gapView) };
+  if (game === "sprint") return { game, level, items: (await pickFresh(SPRINT_POOL, game, user, exclude)).map(sprintView) };
+  if (game === "polite") return { game, level, items: (await pickFresh(POLITE_POOL, game, user, exclude)).map(politeView) };
+  if (game === "spell") return { game, level, items: (await pickFresh(SPELL_POOL, game, user, exclude)).map((it) => spellView(it, user.supportLanguage === "kn")) };
   const own = await Vocab.find({ userId: user._id, meaning: { $nin: [null, ""] } }, { word: 1, meaning: 1, kannada: 1 }).limit(200).lean();
   const bank = await Word.find({ level }, { word: 1, meaning: 1, kannada: 1 }).lean();
   const more = bank.length >= ROUND_SIZE ? [] : await Word.find({ level: { $ne: level } }, { word: 1, meaning: 1, kannada: 1 }).limit(60).lean();
