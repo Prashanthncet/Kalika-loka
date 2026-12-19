@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { ZodError } from "zod";
 import { Audience, getCurrentUser } from "./auth";
+import { clientIpFrom } from "./client-ip";
 import { connectDb } from "./db";
 import { ProviderError } from "./providers/http";
 import type { UserDoc } from "./models/user";
@@ -27,8 +28,19 @@ export function handleError(e: unknown) {
   if (e instanceof SyntaxError) return apiError(400, "bad_json", "Malformed JSON body");
   if (e instanceof ProviderError)
     return apiError(503, "provider_unavailable", `${e.provider} is unavailable. ${e.hint}`, { provider: e.provider });
+  if (isDbDown(e)) {
+    console.error("[api] database unreachable:", (e as Error).name);
+    return apiError(503, "db_unavailable", "Can't reach the database right now. Please try again in a moment.");
+  }
   console.error("[api]", e instanceof Error ? e.message : "unknown error"); // never log bodies/secrets
   return apiError(500, "internal_error", "Something went wrong. Please try again.");
+}
+
+/** Mongo connection/selection failures (Atlas DNS, network, paused cluster), not query bugs. */
+function isDbDown(e: unknown) {
+  const name = e instanceof Error ? e.name : "";
+  return /^Mongo(oseServerSelection|ServerSelection|Network|NetworkTimeout|TopologyClosed)Error$/.test(name)
+    || (e instanceof Error && /querySrv|ENOTFOUND|ECONNREFUSED|ETIMEDOUT/.test(e.message) && /mongo/i.test(e.message + name));
 }
 
 type Ctx = { req: Request; user: UserDoc; params: Record<string, string>; url: URL };
@@ -78,5 +90,10 @@ export function limitOrThrow(key: string, max: number, windowMs: number) {
 }
 
 export function clientIp(req: Request) {
-  return req.headers.get("x-forwarded-for")?.split(",")[0].trim() ?? "local";
+  if (!process.env.PROXY_SECRET && process.env.NODE_ENV === "production" && !warnedNoSecret) {
+    warnedNoSecret = true;
+    console.warn("[api] PROXY_SECRET is not set: per-network limits will count the proxy address, not each visitor.");
+  }
+  return clientIpFrom(req.headers);
 }
+let warnedNoSecret = false;

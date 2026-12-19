@@ -49,7 +49,7 @@ export async function* chatStreamRaw(messages: ChatMsg[], task: string, o: Strea
         hint,
         headers: { Authorization: `Bearer ${key || e.LLM_API_KEY}` },
         json: { model, messages, temperature, max_tokens: maxTokens, stream: true, ...(o.reasoningEffort ? { reasoning_effort: o.reasoningEffort } : {}), ...(o.json ? { response_format: { type: "json_object" } } : {}) },
-        timeoutMs: 120_000,
+        timeoutMs: 45_000, // the fast model answers in seconds; a stalled attempt moves on to the backup key or model
         retries: 0, // withFallback already moves on to the next model or key; repeat retries here only add minutes
       }),
     );
@@ -82,7 +82,7 @@ export async function* chatStreamRaw(messages: ChatMsg[], task: string, o: Strea
 }
 
 /** Longest a streamed response may stay open before it ends with an error event. */
-export const STREAM_DEADLINE_MS = 150_000;
+export const STREAM_DEADLINE_MS = 90_000;
 
 const enc = new TextEncoder();
 const line = (o: unknown) => enc.encode(JSON.stringify(o) + "\n");

@@ -64,3 +64,14 @@ describe("translation cache version", () => {
     expect(usableCacheRow({ ...row, v: 2, translated: "நாளைக்கு ಸಿಗೋಣ" }, "kn")).toBe(false);
   });
 });
+
+import { correctionFits } from "./talk";
+describe("correctionFits", () => {
+  it("keeps a correction of what was said", () => {
+    expect(correctionFits("My brother are working in Hyderabad", "My brother is working in Hyderabad")).toBe(true);
+    expect(correctionFits("I go college yesterday", "I went to college yesterday")).toBe(true);
+  });
+  it("drops a correction copied from an earlier turn", () => {
+    expect(correctionFits("I like to play cricket with my friends", "My brother is working")).toBe(false);
+  });
+});

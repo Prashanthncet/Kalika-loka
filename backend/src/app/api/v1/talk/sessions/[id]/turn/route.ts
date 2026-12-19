@@ -1,6 +1,7 @@
+import { env } from "@/lib/env";
 import { z } from "zod";
 import { HttpError, limitOrThrow, route } from "@/lib/api";
-import { indicLang, indicMeaning, isEcho, repeatCheck, talkMessages, talkSystem, TalkReplySchema, TOPICS } from "@/lib/ai/talk";
+import { correctionFits, indicLang, indicMeaning, isEcho, repeatCheck, talkMessages, talkSystem, TalkReplySchema, TOPICS } from "@/lib/ai/talk";
 import { TalkSession, type TalkTurn } from "@/lib/models/talk";
 import { streamJson } from "@/lib/providers/stream";
 import { logActivity, oid, recordMistakes, requireFlag } from "@/lib/services";
@@ -33,7 +34,7 @@ export const POST = route({}, async ({ req, user, params }) => {
   const repeatState = repeatCheck(lastTutor?.target, body.text);
   const repeat = repeatState === "none" ? null : { state: repeatState, target: lastTutor!.target! };
   const indic = repeat ? null : indicLang(body.text);
-  const indicEnglish = indic ? await indicMeaning(body.text, indic) : null;
+  const indicEnglish = indic && env().TALK_PRETRANSLATE === "1" ? await indicMeaning(body.text, indic) : null;
   const focus = s.focusCategory ? focusFor(s.focusCategory) : null;
   const system = talkSystem({
     learner: { level: user.level ?? "beginner", supportLanguage: user.supportLanguage ?? "kn" },
@@ -55,6 +56,8 @@ export const POST = route({}, async ({ req, user, params }) => {
     async (r) => {
       // Never echo the learner's own English back as a lesson; while they retry, the target stays the same.
       if (r.teach && (repeat || isEcho(body.text, r.teach.say_it))) r.teach = null;
+      // A correction that does not match what was just said (copied from an earlier turn) is dropped.
+      if (r.correction && repeat?.state !== "retry" && !correctionFits(body.text, r.correction.corrected)) r.correction = null;
       if (repeat?.state === "retry" && r.correction) r.correction.corrected = repeat.target;
       const target = repeat?.state === "retry" ? repeat.target : (r.teach?.say_it ?? undefined);
       const learner: TalkTurn = { role: "user", text: body.text, spoken: body.spoken, durationMs: body.durationMs, ...metrics, at: new Date(started) };

@@ -37,12 +37,13 @@ if (u.protocol === "mongodb+srv:") {
   process.exit(1);
 }
 
+const next = spawn("npx", ["next", "dev", "-p", "3501"], { stdio: "inherit", shell: true });
+
 // Seed on every start: the seed is idempotent (upserts by slug) and only adds content that is missing,
 // so new lessons arrive after an update and admin edits are never overwritten.
-console.log("[db] syncing starter content");
-await new Promise((done) => spawn("npx", ["tsx", "scripts/seed.ts"], { stdio: "inherit", shell: true }).on("exit", done));
-
-const next = spawn("npx", ["next", "dev", "-p", "3501"], { stdio: "inherit", shell: true });
+// It runs in the background: on Atlas it takes ~20 s, and the API must not wait for it (the frontend would show "backend unreachable").
+console.log("[db] syncing starter content (in background)");
+spawn("npx", ["tsx", "scripts/seed.ts"], { stdio: "inherit", shell: true }).on("exit", (c) => console.log(`[db] starter content synced (exit ${c})`));
 const stop = async () => {
   next.kill();
   await mem?.stop({ doCleanup: false });

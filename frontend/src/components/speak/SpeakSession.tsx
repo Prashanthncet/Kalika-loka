@@ -383,6 +383,10 @@ export default function SpeakSession({ scenarioId, audioConsent, supportLanguage
   useEffect(() => {
     listenRef.current = listenNext;
   }, [listenNext]);
+  // A microphone problem (blocked, missing, sending no sound) ends hands-free mode; the error stays on screen.
+  useEffect(() => {
+    if (sr.error && /microphone/i.test(sr.error) && hf.current) stopHf();
+  }, [sr.error, stopHf]);
 
   // transcribing ended with no sentence (silence or failure): count it, try again, give up after 3
   const wasTranscribing = useRef(false);

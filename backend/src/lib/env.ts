@@ -10,6 +10,8 @@ const schema = z.object({
   LLM_API_KEY: z.string().optional(),
   /** Optional second key (ideally from a different Google project = separate free quota), tried when the first is rate-limited. */
   LLM_API_KEY_2: z.string().optional(),
+  /** "1": translate Kannada/Telugu to English first (needed by small models). "0": the tutor model reads it directly (faster: one call). */
+  TALK_PRETRANSLATE: z.enum(["0", "1"]).default("1"),
   LLM_MODEL: z.string().default("llama-3.3-70b-versatile"),
   /** Tried automatically when LLM_MODEL is busy (429/5xx). Empty = no fallback. */
   LLM_FALLBACK_MODEL: z.string().default(""),

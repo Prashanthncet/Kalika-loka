@@ -168,7 +168,7 @@ export default function TalkPage() {
   useEffect(() => {
     if (!live) return;
     if (voice.error) {
-      if (/permission|denied|not allowed|not supported|no microphone|not found/i.test(voice.error)) {
+      if (/permission|denied|not allowed|not supported|microphone|not found/i.test(voice.error)) {
         // eslint-disable-next-line react-hooks/set-state-in-effect -- a real microphone problem ends the hands-free chat
         setLive(false);
         return;

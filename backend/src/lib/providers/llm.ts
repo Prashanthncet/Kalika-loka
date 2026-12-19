@@ -79,8 +79,8 @@ export async function chat(messages: ChatMsg[], task: string): Promise<string> {
       hint,
       headers: { Authorization: `Bearer ${key || e.LLM_API_KEY}` },
       json: { model, messages, temperature: 0.3, max_tokens: 1024, response_format: { type: "json_object" } },
-      timeoutMs: 60_000,
-      retries: 2,
+      timeoutMs: 30_000, // fast model: give up on a stalled attempt and try the backup
+      retries: 0, // withFallback moves on to the backup key or model instead of repeating a stalled call
     }),
   );
   const data = (await res.json()) as { choices?: { message?: { content?: string } }[] };

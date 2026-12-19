@@ -1,6 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 
 const BACKEND = process.env.BACKEND_URL ?? "http://127.0.0.1:3501";
+// Shared with the backend (PROXY_SECRET): lets it trust the client address this proxy forwards.
+const PROXY_SECRET = process.env.PROXY_SECRET;
 
 /**
  * Students have no login page. The first visit asks the backend for an anonymous learner session and
@@ -25,7 +27,11 @@ export async function proxy(req: NextRequest) {
   try {
     const res = await fetch(`${BACKEND}/api/v1/session/guest`, {
       method: "POST",
-      headers: { "x-forwarded-for": req.headers.get("x-forwarded-for") ?? "127.0.0.1" },
+      headers: {
+        // The hosting edge appends the real client address last; forward only that one entry.
+        "x-forwarded-for": (req.headers.get("x-forwarded-for") ?? "").split(",").map((s) => s.trim()).filter(Boolean).pop() ?? "127.0.0.1",
+        ...(PROXY_SECRET ? { "x-proxy-secret": PROXY_SECRET } : {}),
+      },
       cache: "no-store",
       signal: AbortSignal.timeout(20000),
     });

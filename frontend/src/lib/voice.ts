@@ -72,6 +72,7 @@ const MSG_BLOCKED = "Microphone access was blocked. Allow it in your browser set
 const MSG_NO_MIC = "No microphone was found. You can type instead.";
 const MSG_CONSENT = "Please allow microphone use first.";
 const MSG_RETRY = "I could not understand that. Please say it again.";
+const MSG_SILENT_MIC = "I can't hear your microphone. Check it isn't muted and the right microphone is chosen, then try again.";
 
 const noop = () => () => {};
 const canRecord = () => typeof window !== "undefined" && !!navigator.mediaDevices?.getUserMedia && !!(window.AudioContext ?? (window as unknown as { webkitAudioContext?: unknown }).webkitAudioContext);
@@ -82,8 +83,16 @@ const START_MS = 150;
 const MIN_SPEECH_MS = 250;
 const TAIL_MS = 300;
 const MIC_KEEP_MS = 60_000;
-const ABS_FLOOR = 0.012;
-const MAX_THRESHOLD = 0.05;
+// Speech cut-off = background noise x NOISE_MULT, kept inside [ABS_FLOOR, MAX_THRESHOLD].
+// Laptop and phone mics often give quiet speech (RMS ~0.01-0.03), so the ceiling must stay low.
+const ABS_FLOOR = 0.006;
+const MAX_THRESHOLD = 0.03;
+const NOISE_MULT = 2.5;
+/** Below this peak for a whole listening session the mic is sending (almost) nothing: muted or the wrong device. */
+const DEAD_MIC_PEAK = 0.002;
+/** No audio frames at all this long after start(): the audio graph is stuck, rebuild it once. */
+const NO_FRAMES_MS = 2500;
+const cutoff = (noise: number) => Math.min(MAX_THRESHOLD, Math.max(ABS_FLOOR, noise * NOISE_MULT));
 
 type Chunk = { data: Float32Array; ms: number };
 type Session = {
@@ -100,7 +109,10 @@ type Session = {
   silence: number; // ms of silence since last voiced chunk
   speechStartAt: number;
   lastVoicedAt: number;
+  peak: number; // loudest chunk seen, to tell a silent room from a dead mic
+  frames: number;
   idleTimer: ReturnType<typeof setTimeout> | null;
+  watchTimer: ReturnType<typeof setTimeout> | null;
   maxTimer: ReturnType<typeof setTimeout> | null;
 };
 
@@ -135,6 +147,7 @@ export function useVoiceTurn(opts: VoiceTurnOpts) {
   const clearSessionTimers = (s: Session | null) => {
     if (s?.idleTimer) clearTimeout(s.idleTimer);
     if (s?.maxTimer) clearTimeout(s.maxTimer);
+    if (s?.watchTimer) clearTimeout(s.watchTimer);
   };
 
   const closeMic = useCallback(() => {
@@ -231,16 +244,19 @@ export function useVoiceTurn(opts: VoiceTurnOpts) {
       for (let i = 0; i < data.length; i++) sum += data[i] * data[i];
       const rms = Math.sqrt(sum / data.length);
       level.current = Math.min(1, rms * 6);
+      s.frames++;
+      if (rms > s.peak) s.peak = rms;
       const chunk: Chunk = { data: new Float32Array(data), ms };
       s.elapsed += ms;
 
-      // Noise calibration: the quiet 25th percentile of the first ~400 ms (robust to speech starting right away).
+      // Noise calibration: the quietest part (10th percentile) of the first ~400 ms, so speech that starts
+      // right away is not mistaken for room noise.
       if (s.elapsed <= CALIB_MS + ms) {
         s.calib.push(rms);
         const sorted = [...s.calib].sort((a, b) => a - b);
-        s.noise = sorted[Math.floor((sorted.length - 1) * 0.25)];
+        s.noise = sorted[Math.floor((sorted.length - 1) * 0.1)];
         if (noiseMemo.current !== null) s.noise = Math.min(s.noise, noiseMemo.current * 1.5);
-        s.threshold = Math.min(MAX_THRESHOLD, Math.max(ABS_FLOOR, s.noise * 3));
+        s.threshold = cutoff(s.noise);
       }
       const calibrating = s.elapsed <= CALIB_MS;
       const loud = rms > s.threshold;
@@ -253,9 +269,11 @@ export function useVoiceTurn(opts: VoiceTurnOpts) {
         if (loud) s.above += ms;
         else {
           s.above = Math.max(0, s.above - ms * 2);
-          // Track slow drift of the room noise while waiting.
-          s.noise = s.noise * 0.95 + rms * 0.05;
-          s.threshold = Math.min(MAX_THRESHOLD, Math.max(ABS_FLOOR, s.noise * 3));
+          // Follow the room noise while waiting: quickly down, slowly up, and only from clearly quiet chunks,
+          // so soft speech just under the cut-off can never push the cut-off up out of reach.
+          if (rms < s.noise) s.noise = s.noise * 0.8 + rms * 0.2;
+          else if (rms < s.threshold * 0.7) s.noise = s.noise * 0.98 + rms * 0.02;
+          s.threshold = cutoff(s.noise);
           noiseMemo.current = s.noise;
         }
         if (s.above >= START_MS) {
@@ -374,19 +392,44 @@ export function useVoiceTurn(opts: VoiceTurnOpts) {
       silence: 0,
       speechStartAt: 0,
       lastVoicedAt: 0,
+      peak: 0,
+      frames: 0,
       idleTimer: null,
+      watchTimer: null,
       maxTimer: null,
     };
     s.idleTimer = setTimeout(() => {
       if (sess.current !== s || s.speech) return;
       endSession();
-      optsRef.current.onIdle?.();
+      // Not a quiet room but a microphone that sends nothing: say so instead of "it was quiet".
+      if (s.peak < DEAD_MIC_PEAK) setError(MSG_SILENT_MIC);
+      else optsRef.current.onIdle?.();
     }, cfg.current.idleMs);
+    // A suspended or stuck audio graph delivers no frames at all: resume it, then rebuild the mic once.
+    let rebuilt = false;
+    const watch = () => {
+      if (sess.current !== s) return;
+      if (s.frames > 0) return;
+      const cur = graph.current;
+      if (cur && cur.ctx.state === "suspended") void cur.ctx.resume().catch(() => {});
+      if (!rebuilt) {
+        rebuilt = true;
+        closeMic();
+        void acquire().then((ng) => {
+          if (ng && ng.ctx.state === "suspended") void ng.ctx.resume().catch(() => {});
+        });
+        s.watchTimer = setTimeout(watch, NO_FRAMES_MS);
+      } else {
+        endSession();
+        setError(MSG_SILENT_MIC);
+      }
+    };
+    s.watchTimer = setTimeout(watch, NO_FRAMES_MS);
     sess.current = s;
     setListening(true);
     setSpeaking(false);
     return true;
-  }, [supported, acquire, endSession]);
+  }, [supported, acquire, endSession, closeMic]);
 
   const stop = useCallback(() => {
     const s = sess.current;

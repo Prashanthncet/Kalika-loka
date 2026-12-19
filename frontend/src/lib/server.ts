@@ -26,12 +26,17 @@ export class BackendDown extends Error {
 
 /** Server-side call to the backend (rewrites do not apply here): forward the cookie by hand. null = not signed in. */
 async function fetchAs<T>(path: string, cookie: string): Promise<T | null> {
-  let res: Response;
-  try {
-    res = await fetch(`${BACKEND}/api/v1${path}`, { headers: { cookie }, cache: "no-store", signal: AbortSignal.timeout(20000) });
-  } catch {
-    throw new BackendDown();
+  let res: Response | undefined;
+  // The API may still be starting (dev server, restart): retry connection failures briefly before giving up.
+  for (let attempt = 0; attempt < 4 && !res; attempt++) {
+    try {
+      res = await fetch(`${BACKEND}/api/v1${path}`, { headers: { cookie }, cache: "no-store", signal: AbortSignal.timeout(20000) });
+    } catch {
+      if (attempt === 3) throw new BackendDown();
+      await new Promise((r) => setTimeout(r, 1000 * (attempt + 1)));
+    }
   }
+  if (!res) throw new BackendDown();
   if (res.status === 401) return null;
   if (!res.ok) throw new BackendDown();
   return (await res.json()) as T;

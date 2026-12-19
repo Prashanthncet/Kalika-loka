@@ -106,6 +106,14 @@ export function repeatCheck(target: string | undefined, said: string): "correct"
   return r >= 0.4 ? "retry" : "none";
 }
 
+/**
+ * True when a correction is really about what the learner just said. A fast model sometimes repeats the previous
+ * turn's correction ("My brother is working…") under an unrelated, correct sentence; that must not be shown.
+ */
+export function correctionFits(said: string, corrected: string) {
+  return overlap(norm(said), norm(corrected)) >= 0.35;
+}
+
 /** True when the "teach" card only repeats what the learner already said in English (the model sometimes does this). */
 export function isEcho(said: string, sayIt: string) {
   const a = norm(said).join(" ");
