@@ -4,6 +4,13 @@ const BACKEND = process.env.BACKEND_URL ?? "http://127.0.0.1:3501";
 // Shared with the backend (PROXY_SECRET): lets it trust the client address this proxy forwards.
 const PROXY_SECRET = process.env.PROXY_SECRET;
 
+/** The backend could not make a session: let the page show the "waking up" screen (see requireUser). */
+function unavailable(req: NextRequest) {
+  const headers = new Headers(req.headers);
+  headers.set("x-backend-down", "1");
+  return NextResponse.next({ request: { headers } });
+}
+
 /**
  * Students have no login page. The first visit asks the backend for an anonymous learner session and
  * stores its httpOnly cookie, so the very same request already renders with a session.
@@ -36,14 +43,14 @@ export async function proxy(req: NextRequest) {
       signal: AbortSignal.timeout(20000),
     });
     const set = res.headers.getSetCookie();
-    if (!res.ok || set.length === 0) return NextResponse.next(); // pages show a clear "backend unavailable" state
+    if (!res.ok || set.length === 0) return unavailable(req);
     const headers = new Headers(req.headers);
     headers.set("cookie", [req.headers.get("cookie"), ...set.map((c) => c.split(";")[0])].filter(Boolean).join("; "));
     const out = NextResponse.next({ request: { headers } });
     for (const c of set) out.headers.append("set-cookie", c);
     return out;
   } catch {
-    return NextResponse.next();
+    return unavailable(req);
   }
 }
 

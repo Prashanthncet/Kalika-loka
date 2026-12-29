@@ -38,10 +38,10 @@ export default function Page() {
       {/* Editorial side panel (desktop) */}
       <Box sx={{ display: { xs: "none", md: "flex" }, flexDirection: "column", justifyContent: "space-between", m: 2, p: 6, borderRadius: "28px", bgcolor: "espresso", color: "#f4eee4", position: "relative", overflow: "hidden" }}>
         <Box aria-hidden className="serif" sx={{ position: "absolute", right: -20, bottom: -90, fontSize: 380, lineHeight: 1, color: "rgba(226,147,88,.12)", userSelect: "none" }}>
-          K
+          A
         </Box>
         <Typography variant="overline" sx={{ color: "#e29358" }}>
-          Kalika Loka · ಕಲಿಕಾ ಲೋಕ
+          Akshara Loka · ಅಕ್ಷರ ಲೋಕ
         </Typography>
         <Box sx={{ position: "relative" }}>
           <Typography sx={{ fontSize: "clamp(2.6rem, 1.6rem + 2.6vw, 4rem)", fontWeight: 800, letterSpacing: "-0.045em", lineHeight: 0.98 }}>

@@ -17,6 +17,7 @@ export interface MapLesson {
   answered: number;
   correct: number;
   mastered: boolean;
+  recent?: boolean[]; // last 5 results
 }
 
 export interface MapNode {
@@ -27,6 +28,17 @@ export interface MapNode {
   state: NodeState;
   accuracy: number | null;
   here: boolean;
+  recent: boolean[]; // last 5 results, oldest first
+  toGo: number; // right answers in a row still needed to master it (0 when mastered)
+}
+
+/** How many correct answers in a row would master the lesson (rule: at least 4 of the last 5, see updateMastery). */
+export function answersToMaster(recent: boolean[]) {
+  for (let k = 0; k < 5; k++) {
+    const next = [...recent, ...Array<boolean>(k).fill(true)].slice(-5);
+    if (next.length >= 5 && next.filter(Boolean).length >= 4) return k;
+  }
+  return 5;
 }
 
 export function buildMap(lessons: MapLesson[], level: string): { nodes: MapNode[]; mastered: number; total: number } {
@@ -41,6 +53,8 @@ export function buildMap(lessons: MapLesson[], level: string): { nodes: MapNode[
     state: l.mastered ? "mastered" : l.answered > 0 ? "in_progress" : idx(l.level) <= li + 1 ? "available" : "locked",
     accuracy: l.answered ? Math.round((l.correct / l.answered) * 100) : null,
     here: false,
+    recent: (l.recent ?? []).slice(-5),
+    toGo: l.mastered ? 0 : Math.max(1, answersToMaster(l.recent ?? [])),
   }));
   const here = nodes.findIndex((n) => n.state === "in_progress" && idx(n.level) <= li + 1);
   const at = here >= 0 ? here : nodes.findIndex((n) => n.state === "available" && idx(n.level) >= li - 1);

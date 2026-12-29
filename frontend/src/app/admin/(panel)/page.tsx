@@ -42,7 +42,7 @@ export default function Page() {
   return (
     <>
       <title>Overview · Admin</title>
-      <PageHeader eyebrow="Admin · Overview" title="Kalika Loka" accent="at a glance." subtitle="Usage across all learners on this installation." />
+      <PageHeader eyebrow="Admin · Overview" title="Akshara Loka" accent="at a glance." subtitle="Usage across all learners on this installation." />
       {stats.loading && <LoadingBlock />}
       {stats.error && <ErrorRetry error={stats.error} onRetry={stats.reload} />}
       {cards && (

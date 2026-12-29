@@ -1,5 +1,6 @@
 "use client";
 import { lineSeconds, type Line, type Speaker } from "./lesson";
+import { getNativePrefs, speakNative } from "./nativeVoice";
 
 /**
  * Classroom narration through the browser's own voices (works offline). Each person has a distinct voice:
@@ -43,8 +44,25 @@ export function voiceFor(speaker: Speaker, lang: VLang = "en"): SpeechSynthesisV
   return base[Math.min(spec.skip ?? 0, base.length - 1)];
 }
 
-/** Speak one line; resolves when it ends (or is cancelled). Falls back to a timer when no voice can speak it. */
-export function speakLine(line: Line, opts: { rate: number; muted: boolean; signal: AbortSignal }): Promise<void> {
+type SpeakOpts = { rate: number; muted: boolean; signal: AbortSignal; onLoading?: (loading: boolean) => void };
+
+/**
+ * Speak one line; resolves when it ends (or is cancelled).
+ * Kannada/Telugu/Hindi lines use the natural server voice the learner picked, then a device voice, then a reading timer.
+ */
+export async function speakLine(line: Line, opts: SpeakOpts): Promise<void> {
+  const lang = line.lang ?? "en";
+  const prefs = getNativePrefs();
+  if (lang !== "en" && !opts.muted && prefs.engine === "ai") {
+    const spoken = await speakNative(line.text, lang, { voice: prefs.voice, rate: opts.rate, signal: opts.signal, onLoading: opts.onLoading });
+    if (spoken || opts.signal.aborted) return;
+  }
+  if (lang !== "en" && prefs.engine === "off") return speakWithDevice(line, { ...opts, muted: true });
+  return speakWithDevice(line, opts);
+}
+
+/** The browser's own voices (works offline). A line with no usable voice stays on screen for a reading time instead. */
+function speakWithDevice(line: Line, opts: SpeakOpts): Promise<void> {
   return new Promise((resolve) => {
     if (opts.signal.aborted) return resolve();
     const lang = line.lang ?? "en";

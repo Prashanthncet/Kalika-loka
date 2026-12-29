@@ -15,13 +15,13 @@ export default function Page() {
   if (active && me.data)
     return (
       <>
-        <title>Role-play · Kalika Loka</title>
+        <title>Role-play · Akshara Loka</title>
         <SpeakSession key={active} scenarioId={active} audioConsent={me.data.audioConsent} supportLanguage={me.data.supportLanguage} onExit={() => setActive(null)} />
       </>
     );
   return (
     <>
-      <title>Role-play · Kalika Loka</title>
+      <title>Role-play · Akshara Loka</title>
       <PageHeader art={<SectionArt name="speak" />} eyebrow="Speak · Role-play" title="Real situations," accent="real English." subtitle="Pick a real-life scene and speak in English. Stuck? Tap ಕನ್ನಡ / తెలుగు to understand. Every mistake is fixed with you, in your language, before you move on." />
       {(scenarios.loading || me.loading) && <LoadingBlock rows={4} />}
       {scenarios.error && <ErrorRetry error={scenarios.error} onRetry={scenarios.reload} />}

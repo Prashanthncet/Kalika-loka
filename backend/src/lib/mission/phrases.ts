@@ -111,7 +111,7 @@ export function hash(s: string) {
 }
 
 /** Seeded Fisher-Yates shuffle (mulberry32 generator). */
-function shuffled<T>(items: T[], seed: number) {
+export function shuffled<T>(items: T[], seed: number) {
   const a = [...items];
   let t = seed >>> 0;
   const rand = () => {

@@ -17,7 +17,7 @@ export const GET = route({}, async ({ user, url }) => {
   const origin = url.searchParams.get("origin") && /^https?:\/\/[\w.:-]+$/.test(url.searchParams.get("origin")!) ? url.searchParams.get("origin")! : "";
   const starts = nextSessions(time, tz, 7);
   const events = starts.map((start, i) => {
-    let summary = "English practice · Kalika Loka";
+    let summary = "English practice · Akshara Loka";
     let description = `${minutes} minutes of English practice.`;
     let link: string | undefined;
     if (plan) {
@@ -36,7 +36,7 @@ export const GET = route({}, async ({ user, url }) => {
   return new Response(buildIcs(events), {
     headers: {
       "Content-Type": "text/calendar; charset=utf-8",
-      "Content-Disposition": 'attachment; filename="kalika-loka-study.ics"',
+      "Content-Disposition": 'attachment; filename="akshara-loka-study.ics"',
       "Cache-Control": "no-store",
     },
   });

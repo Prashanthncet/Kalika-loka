@@ -26,11 +26,11 @@ describe("CSV escaping", () => {
 
 describe("Anki export", () => {
   it("starts with a UTF-8 BOM and Anki headers, uses CRLF", () => {
-    const csv = toAnkiCsv([{ front: "brave", meaning: "not afraid, bold", kannada: "ಧೈರ್ಯಶಾಲಿ", example: 'She was "brave".', tags: ["Kalika Loka", "word"] }]);
+    const csv = toAnkiCsv([{ front: "brave", meaning: "not afraid, bold", kannada: "ಧೈರ್ಯಶಾಲಿ", example: 'She was "brave".', tags: ["Akshara Loka", "word"] }]);
     expect(csv.startsWith(BOM + "#separator:comma\r\n")).toBe(true);
     expect(csv).toContain("#columns:front,back,tags\r\n");
     const row = csv.split("\r\n")[4];
-    expect(row).toBe('brave,"not afraid, bold<br>ಧೈರ್ಯಶಾಲಿ<br><i>She was ""brave"".</i>",kalika_loka word');
+    expect(row).toBe('brave,"not afraid, bold<br>ಧೈರ್ಯಶಾಲಿ<br><i>She was ""brave"".</i>",akshara_loka word');
     expect(csv.endsWith("\r\n")).toBe(true);
   });
   it("escapes HTML on the back and cleans tags", () => {

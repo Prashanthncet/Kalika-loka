@@ -5,7 +5,9 @@ import { chatJson } from "@/lib/providers/llm";
 import { logActivity, recordMistakes, requireFlag } from "@/lib/services";
 
 const INTERVIEW_SYSTEM = `You are a supportive English mock-interview coach for Indian college students and job seekers.
-Given an interview question and the learner's answer, return JSON matching the schema:
+Given an interview question and the learner's answer, reply with ONLY a JSON object of exactly this shape:
+{"summary":"...","checklist":[{"criterion":"...","met":true,"tip":"..."}],"corrected_answer":"...","stronger_answer":"...","issues":[{"category":"articles","span":"wrong words","replacement":"right words","explanation_simple":"why, in simple English","example":"..."}],"encouragement":"..."}
+The fields:
 - summary: 1-2 sentences of warm, specific feedback (no numeric scores).
 - checklist: 3-5 concrete criteria (e.g., "Answered directly", "Gave a specific example", "Clear structure") with met (boolean) and a short tip.
 - corrected_answer: the learner's own answer with grammar/clarity fixed.

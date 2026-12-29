@@ -35,8 +35,8 @@ export function fold(line: string): string {
   return parts.join("\r\n ");
 }
 
-export function buildIcs(events: IcsEvent[], now = new Date(), name = "Kalika Loka study plan"): string {
-  const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Kalika Loka//Study path//EN", "CALSCALE:GREGORIAN", "METHOD:PUBLISH", `X-WR-CALNAME:${escapeText(name)}`];
+export function buildIcs(events: IcsEvent[], now = new Date(), name = "Akshara Loka study plan"): string {
+  const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Akshara Loka//Study path//EN", "CALSCALE:GREGORIAN", "METHOD:PUBLISH", `X-WR-CALNAME:${escapeText(name)}`];
   for (const e of events) {
     const end = new Date(e.start.getTime() + e.minutes * 60_000);
     lines.push(

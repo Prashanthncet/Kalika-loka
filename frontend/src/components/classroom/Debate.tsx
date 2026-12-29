@@ -241,7 +241,7 @@ function Room({ initial, onExit }: { initial: Debate; onExit: () => void }) {
         <Box component={motion.div} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} sx={{ mt: 2.5, p: { xs: 2, md: 2.5 }, borderRadius: "22px", border: 1, borderColor: "divider", bgcolor: "surfaceContainerLow" }}>
           <Typography sx={{ fontWeight: 750 }}>{studentTurns === 0 ? "Your opening argument" : studentTurns === d.rounds - 1 ? "Your closing rebuttal" : "Your rebuttal"}</Typography>
           <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>Speak or type 2–4 sentences. Try: “I see your point, but…”, “For example…”, “That is why I believe…”.</Typography>
-          <Recorder audioConsent={!!me.data?.audioConsent} onTranscript={(t) => setText((x) => (x ? `${x} ${t}` : t))} />
+          <Recorder audioConsent={!!me.data?.audioConsent} label="Speak your argument" onTranscript={(t) => setText((x) => (x ? `${x} ${t}` : t))} />
           <TextField multiline minRows={3} fullWidth value={text} onChange={(e) => setText(e.target.value)} placeholder="I disagree, because…" slotProps={{ htmlInput: { maxLength: 800 } }} sx={{ mt: 1.5 }} />
           <Button variant="contained" size="large" onClick={() => exchange(text.trim())} disabled={text.trim().length < 3} sx={{ mt: 1.5, width: { xs: "100%", sm: "auto" } }}>
             Speak

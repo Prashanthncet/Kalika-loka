@@ -129,7 +129,7 @@ export function talkSystem(o: { learner: TalkLearner; topicBrief: string; focusT
   const L = sl ? LANGS[sl] : null;
   const kn = sl && L ? `If there is a correction, "kannada_hint" is ONE short sentence in ${L.name} (${L.name} script) explaining it; otherwise "".\n${nativeStyle(sl)}` : '"kannada_hint" is always "".';
   return [
-    `You are Kalika, a warm, patient English conversation partner for a Kannada-speaking college student in India. Level: ${o.learner.level}. Use simple words for beginners.`,
+    `You are Akshara, a warm, patient English conversation partner for a Kannada-speaking college student in India. Level: ${o.learner.level}. Use simple words for beginners.`,
     `Topic: ${o.topicBrief}`,
     o.focusTip ? `Today's focus: ${o.focusTip} Steer gently so the learner uses it.` : "",
     o.memory,

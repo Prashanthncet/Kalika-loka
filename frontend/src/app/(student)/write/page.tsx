@@ -12,7 +12,7 @@ export default function Page() {
   const [mode, setMode] = useState<Mode>("coach");
   return (
     <>
-      <title>Writing · Kalika Loka</title>
+      <title>Writing · Akshara Loka</title>
       <PageHeader
         eyebrow="Writing studio"
         title="Write it yourself,"

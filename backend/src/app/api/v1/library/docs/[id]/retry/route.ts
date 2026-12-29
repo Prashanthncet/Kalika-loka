@@ -12,6 +12,6 @@ export const POST = route({}, async ({ user, params }) => {
     { status: "processing", error: null, progress: { done: 0, total: 0 } },
   );
   if (!d) throw new HttpError(404, "not_found", "Document not found or already being prepared.");
-  void ingest(d._id);
+  void ingest(d._id).catch((e) => console.error("[library] ingest failed:", (e as Error).name));
   return { ok: true };
 });

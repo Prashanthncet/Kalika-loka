@@ -81,7 +81,7 @@ export async function createDoc(userId: Types.ObjectId, input: { title?: string;
     progress: { done: 0, total: 0 },
     blocks: {},
   });
-  void ingest(doc._id);
+  void ingest(doc._id).catch((e) => console.error("[library] ingest failed:", (e as Error).name));
   return doc;
 }
 

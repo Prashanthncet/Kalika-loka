@@ -38,7 +38,7 @@ PIPER_VOICE_EN = os.getenv("PIPER_VOICE_EN", "")  # optional fallback: path to a
 PIPER_VOICE_KN = os.getenv("PIPER_VOICE_KN", "")  # optional; no Kannada voice is bundled
 MAX_AUDIO_SECONDS = 90
 
-app = FastAPI(title="Kalika-loka AI service", version="0.2.0")
+app = FastAPI(title="Akshara Loka AI service", version="0.2.0")
 _lock = threading.Lock()
 _cache: dict[str, object] = {}
 

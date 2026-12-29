@@ -143,8 +143,8 @@ describe("offline export", () => {
     expect(data.title).toBe(lesson.title);
   });
   it("builds a safe file name", () => {
-    expect(client.exportFileName("Email </script> etiquette!")).toBe("kalika-loka-email-script-etiquette.html");
-    expect(client.exportFileName("ಕನ್ನಡ")).toBe("kalika-loka-lesson.html");
+    expect(client.exportFileName("Email </script> etiquette!")).toBe("akshara-loka-email-script-etiquette.html");
+    expect(client.exportFileName("ಕನ್ನಡ")).toBe("akshara-loka-lesson.html");
   });
   it("summarises scenes for grounding", () => {
     expect(sceneSummary({ type: "quiz", questions: [{ q: "Pick", options: ["a", "b"], answer: 1, why: "" }] }, "t")).toContain("answer: b");

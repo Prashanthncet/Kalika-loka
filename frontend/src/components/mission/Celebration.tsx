@@ -75,7 +75,7 @@ export default function Celebration({ mission, big }: { mission: MissionState; b
       <Box aria-hidden sx={{ position: "absolute", width: 320, height: 320, borderRadius: "50%", top: -160, right: -120, bgcolor: "rgba(255,255,255,.12)" }} />
       <Box aria-hidden sx={{ position: "absolute", width: 220, height: 220, borderRadius: "50%", bottom: -120, left: -80, bgcolor: "rgba(255,255,255,.08)" }} />
 
-      <Typography sx={{ position: "relative", fontSize: 13, fontWeight: 750, letterSpacing: "0.14em", textTransform: "uppercase", opacity: 0.9 }}>{big ? "Mission complete" : "Today's mission is done"}</Typography>
+      <Typography sx={{ position: "relative", fontSize: 13, fontWeight: 750, letterSpacing: "0.14em", textTransform: "uppercase", opacity: 0.9 }}>{big ? "Mission complete" : `Day ${mission.seq} is done`}</Typography>
 
       {/* streak flame */}
       <Box sx={{ position: "relative", mt: 2, mx: "auto", width: 128, height: 128, display: "grid", placeItems: "center" }}>

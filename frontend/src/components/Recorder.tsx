@@ -3,265 +3,151 @@ import { useEffect, useRef, useState } from "react";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
-import Dialog from "@mui/material/Dialog";
-import DialogActions from "@mui/material/DialogActions";
-import DialogContent from "@mui/material/DialogContent";
-import DialogContentText from "@mui/material/DialogContentText";
-import DialogTitle from "@mui/material/DialogTitle";
-import Stack from "@mui/material/Stack";
+import CircularProgress from "@mui/material/CircularProgress";
+import IconButton from "@mui/material/IconButton";
 import Typography from "@mui/material/Typography";
-import MicOutlined from "@mui/icons-material/MicOutlined";
-import StopCircleOutlined from "@mui/icons-material/StopCircleOutlined";
-import { api, ApiError } from "@/lib/client";
-import { Spinner } from "./ui";
-
-const MAX_SECONDS = 60;
-let browserSttPreferred = false; // remembered for this page session once the speech service proved unreachable
-
-type BrowserRecognition = {
-  lang: string;
-  continuous: boolean;
-  interimResults: boolean;
-  onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }> }) => void) | null;
-  onerror: ((e: { error: string }) => void) | null;
-  onend: (() => void) | null;
-  start: () => void;
-  stop: () => void;
-  abort: () => void;
-};
-function recognitionCtor(): (new () => BrowserRecognition) | null {
-  if (typeof window === "undefined") return null;
-  const w = window as unknown as { SpeechRecognition?: new () => BrowserRecognition; webkitSpeechRecognition?: new () => BrowserRecognition };
-  return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
-}
-type Phase = "idle" | "recording" | "uploading";
-
-const pickMime = () => ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg"].find((m) => typeof MediaRecorder !== "undefined" && MediaRecorder.isTypeSupported(m));
+import CloseRounded from "@mui/icons-material/CloseRounded";
+import MicRounded from "@mui/icons-material/MicRounded";
+import StopRounded from "@mui/icons-material/StopRounded";
+import MicConsent from "@/components/talk/MicConsent";
+import { useVoiceTurn } from "@/lib/voice";
 
 /**
- * Record -> consent-gated upload -> editable transcript callback.
- * Shows recording state, elapsed time, permission explanation, cancel and retry.
+ * One-shot voice input (Pronounce, Interview, Debate, Translate): tap Speak, talk, and it stops by itself
+ * when you go quiet. The language (English, Kannada or Telugu) is detected automatically and the text is
+ * handed to `onTranscript` unchanged. Same pill look as the Live button on Talk.
+ * `language` is accepted for older call sites; detection makes it unnecessary.
  */
 export default function Recorder({
   onTranscript,
-  language = "en",
   audioConsent,
   onConsent,
+  label = "Speak",
 }: {
   onTranscript: (text: string) => void;
   language?: "en" | "kn";
   audioConsent: boolean;
   onConsent?: () => void;
+  /** Idle button text. */
+  label?: string;
 }) {
-  const [phase, setPhase] = useState<Phase>("idle");
-  const [secs, setSecs] = useState(0);
-  const [error, setError] = useState<string | null>(null);
-  const [askConsent, setAskConsent] = useState(false);
   const [consented, setConsented] = useState(audioConsent);
-  const rec = useRef<MediaRecorder | null>(null);
-  const chunks = useRef<Blob[]>([]);
-  const cancelled = useRef(false);
-  const timer = useRef<ReturnType<typeof setInterval> | null>(null);
-  const last = useRef<Blob | null>(null);
-  const [canRetry, setCanRetry] = useState(false);
-  const [mode, setMode] = useState<"server" | "browser">(browserSttPreferred ? "browser" : "server");
-  const [live, setLive] = useState("");
-  const sr = useRef<BrowserRecognition | null>(null);
-  const srText = useRef("");
+  const [askConsent, setAskConsent] = useState(false);
+  const [secs, setSecs] = useState(0);
+  const orb = useRef<HTMLDivElement>(null);
+  const voice = useVoiceTurn({ onFinal: (t) => onTranscript(t), idleMs: 15_000 });
+  const allowed = consented || audioConsent;
 
-  useEffect(
-    () => () => {
-      if (timer.current) clearInterval(timer.current);
-      rec.current?.stream.getTracks().forEach((t) => t.stop());
-      sr.current?.abort();
-    },
-    [],
-  );
-
-  /** Fallback when the speech service is down: the browser's own recogniser (Chrome/Edge). */
-  function startBrowser() {
-    const Ctor = recognitionCtor();
-    if (!Ctor) return setError("Speech recognition is not available in this browser. Please type your answer instead.");
-    const r = new Ctor();
-    r.lang = language === "kn" ? "kn-IN" : "en-IN";
-    r.continuous = true;
-    r.interimResults = true;
-    srText.current = "";
-    cancelled.current = false;
-    setLive("");
-    r.onresult = (e) => {
-      let finalText = "";
-      let interim = "";
-      for (let i = 0; i < e.results.length; i++) (e.results[i].isFinal ? (finalText += e.results[i][0].transcript + " ") : (interim += e.results[i][0].transcript));
-      srText.current = (finalText + interim).trim(); // keep interim words too, so stopping early loses nothing
-      setLive((finalText + interim).trim());
-    };
-    r.onerror = (e) => {
-      const msg: Record<string, string> = {
-        "not-allowed": "Microphone access was blocked. Allow it in your browser settings, or type your answer instead.",
-        "no-speech": "We could not hear any speech. Please try again.",
-        network: "The browser's speech recognition needs an internet connection. Please type your answer instead.",
-        "audio-capture": "No microphone was found.",
-      };
-      setError(msg[e.error] ?? "Speech recognition stopped unexpectedly. Please try again or type your answer.");
-    };
-    r.onend = () => {
-      if (timer.current) clearInterval(timer.current);
-      setPhase("idle");
-      const text = srText.current.trim();
-      if (!cancelled.current && text) onTranscript(text);
-      setLive("");
-    };
-    try {
-      r.start();
-    } catch {
-      return setError("Could not start speech recognition. Please try again.");
-    }
-    sr.current = r;
-    setSecs(0);
-    setPhase("recording");
-    timer.current = setInterval(() => setSecs((s) => (s + 1 >= MAX_SECONDS ? (r.stop(), s + 1) : s + 1)), 1000);
-  }
-
-  async function upload(blob: Blob) {
-    setPhase("uploading");
-    setError(null);
-    try {
-      const form = new FormData();
-      form.set("audio", blob, "rec");
-      form.set("language", language);
-      const out = await api<{ transcript: string }>("/speech/transcribe", { method: "POST", form });
-      if (!out.transcript.trim()) setError("We could not hear any speech. Please try again.");
-      else onTranscript(out.transcript.trim());
-    } catch (e) {
-      const err = e as ApiError;
-      if (err.code === "provider_unavailable" && recognitionCtor()) {
-        browserSttPreferred = true;
-        setMode("browser");
-        setCanRetry(false);
-        setError("The speech service is not running, so I switched to your browser's speech recognition. Press Record answer and speak again.");
-      } else setError(err.code === "provider_unavailable" ? "Speech recognition is not running right now. You can type your answer instead." : err.message);
-    } finally {
-      setPhase("idle");
-    }
-  }
-
-  async function start() {
-    setError(null);
-    if (!consented) return setAskConsent(true);
-    if (mode === "browser") return startBrowser();
-    if (!navigator.mediaDevices?.getUserMedia || !pickMime()) return setError("Recording is not supported in this browser. Please type your answer instead.");
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const mime = pickMime()!;
-      const r = new MediaRecorder(stream, { mimeType: mime });
-      chunks.current = [];
-      cancelled.current = false;
-      r.ondataavailable = (e) => e.data.size && chunks.current.push(e.data);
-      r.onstop = () => {
-        stream.getTracks().forEach((t) => t.stop());
-        if (timer.current) clearInterval(timer.current);
-        if (cancelled.current) return setPhase("idle");
-        last.current = new Blob(chunks.current, { type: mime.split(";")[0] });
-        setCanRetry(true);
-        void upload(last.current);
-      };
-      r.start();
-      rec.current = r;
+  // Elapsed time while listening.
+  useEffect(() => {
+    if (!voice.listening) return;
+    const t0 = Date.now();
+    const id = setInterval(() => setSecs(Math.floor((Date.now() - t0) / 1000)), 500);
+    return () => {
+      clearInterval(id);
       setSecs(0);
-      setPhase("recording");
-      timer.current = setInterval(() => setSecs((s) => (s + 1 >= MAX_SECONDS ? (r.state === "recording" && r.stop(), s + 1) : s + 1)), 1000);
-    } catch {
-      setError("Microphone access was blocked. Allow it in your browser settings, or type your answer instead.");
-    }
+    };
+  }, [voice.listening]);
+
+  // The orb breathes with your voice (skipped for reduced motion).
+  useEffect(() => {
+    if (!voice.listening || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let raf = 0;
+    const tick = () => {
+      if (orb.current) orb.current.style.transform = `scale(${1 + voice.level.current * 0.7})`;
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [voice.listening, voice.level]);
+
+  function start() {
+    voice.setError(null);
+    if (!allowed) return setAskConsent(true);
+    void voice.start();
   }
 
-  async function accept() {
-    try {
-      await api("/me/consent", { method: "PATCH", json: { audioConsent: true } });
-      setConsented(true);
-      setAskConsent(false);
-      onConsent?.();
-    } catch (e) {
-      setAskConsent(false);
-      setError((e as Error).message);
-    }
-  }
+  if (!voice.supported)
+    return (
+      <Typography variant="body2" color="text.secondary">
+        Voice input is not available in this browser. Please type instead.
+      </Typography>
+    );
 
   const mmss = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}`;
+  const active = voice.listening || voice.transcribing;
 
   return (
-    <Stack spacing={1.5}>
-      <Stack direction="row" spacing={1.5} sx={{ alignItems: "center", flexWrap: "wrap" }} useFlexGap>
-        {phase === "idle" && (
-          <Button variant="contained" startIcon={<MicOutlined />} onClick={start}>
-            Record answer
-          </Button>
-        )}
-        {phase === "recording" && (
-          <>
-            <Button variant="contained" color="error" startIcon={<StopCircleOutlined />} onClick={() => (mode === "browser" ? sr.current?.stop() : rec.current?.stop())}>
-              {mode === "browser" ? "Stop" : "Stop and send"}
-            </Button>
-            <Button
-              onClick={() => {
-                cancelled.current = true;
-                if (mode === "browser") sr.current?.abort();
-                else rec.current?.stop();
-              }}
-            >
-              Cancel
-            </Button>
-            <Box role="timer" aria-live="off" sx={{ display: "flex", alignItems: "center", gap: 1, px: 1.5, height: 34, borderRadius: 100, border: 1, borderColor: "divider", bgcolor: "paperRaised" }}>
-              <Box sx={{ width: 9, height: 9, borderRadius: "50%", bgcolor: "error.main", boxShadow: "0 0 0 0 rgba(179,38,30,.5)", animation: "kl-rec 1.4s infinite", "@keyframes kl-rec": { "0%": { boxShadow: "0 0 0 0 rgba(179,38,30,.45)" }, "70%": { boxShadow: "0 0 0 8px rgba(179,38,30,0)" }, "100%": { boxShadow: "0 0 0 0 rgba(179,38,30,0)" } } }} />
-              <Typography variant="body2" sx={{ fontWeight: 600 }}>
-                Recording <span className="mono">{mmss}</span>
-              </Typography>
-            </Box>
-          </>
-        )}
-        {phase === "uploading" && <Spinner label="Turning your speech into text…" />}
-      </Stack>
-      {phase === "recording" && mode === "browser" && live && (
-        <Typography className="serif" color="text.secondary" aria-live="polite" sx={{ fontSize: 19, lineHeight: 1.35 }}>
-          {live}
-        </Typography>
+    <Box sx={{ display: "flex", flexDirection: "column", gap: 1, alignItems: "stretch" }}>
+      {!active && (
+        <Button
+          onClick={start}
+          startIcon={<MicRounded />}
+          aria-label={label}
+          sx={{ alignSelf: "flex-start", minHeight: 44, borderRadius: 999, px: 2.5, textTransform: "none", fontWeight: 700, color: "primary.contrastText", bgcolor: "primary.main", "&:hover": { bgcolor: "primary.dark" } }}
+        >
+          {label}
+        </Button>
       )}
-      {mode === "browser" && phase === "idle" && (
-        <Typography variant="caption" color="text.secondary">
-          Using your browser&apos;s speech recognition (Chrome and Edge send the audio to their own speech service).
-        </Typography>
+
+      {active && (
+        <Box
+          role="status"
+          sx={{ display: "flex", alignItems: "center", gap: 1.25, pl: 1.25, pr: 0.75, py: 0.75, minHeight: 56, borderRadius: 999, bgcolor: "surfaceContainer", border: 1, borderColor: "primary.main", maxWidth: 420 }}
+        >
+          <Box sx={{ width: 40, height: 40, flexShrink: 0, display: "grid", placeItems: "center" }}>
+            {voice.transcribing ? (
+              <CircularProgress size={26} aria-label="Understanding you" />
+            ) : (
+              <Box ref={orb} aria-hidden sx={{ width: 28, height: 28, borderRadius: "50%", background: "linear-gradient(135deg,#4285f4,#9b72cb 55%,#d96570)", transition: "transform 90ms linear", "@media (prefers-reduced-motion: no-preference)": { animation: voice.speaking ? "none" : "klRecPulse 1.8s ease-in-out infinite" }, "@keyframes klRecPulse": { "0%,100%": { opacity: 0.75 }, "50%": { opacity: 1 } } }} />
+            )}
+          </Box>
+          <Box sx={{ minWidth: 0, flex: 1 }}>
+            <Typography aria-live="polite" noWrap sx={{ fontWeight: 650, fontSize: 15, lineHeight: 1.25 }}>
+              {voice.transcribing ? "Understanding…" : voice.speaking ? "Hearing you" : "Listening…"}
+            </Typography>
+            <Typography noWrap variant="body2" color="text.secondary" sx={{ lineHeight: 1.25 }}>
+              {voice.transcribing ? "One moment" : voice.speaking ? "Stops when you pause" : <span>Say it in English, ಕನ್ನಡ or తెలుగు · <span className="mono" role="timer">{mmss}</span></span>}
+            </Typography>
+          </Box>
+          {voice.listening && (
+            <>
+              <IconButton onClick={() => voice.abort()} aria-label="Cancel recording" sx={{ width: 44, height: 44, color: "text.secondary" }}>
+                <CloseRounded />
+              </IconButton>
+              <IconButton onClick={() => voice.stop()} aria-label="Stop and use what I said" sx={{ width: 44, height: 44, color: "primary.contrastText", bgcolor: "primary.main", "&:hover": { bgcolor: "primary.dark" } }}>
+                <StopRounded />
+              </IconButton>
+            </>
+          )}
+        </Box>
       )}
-      {error && (
+
+      {voice.error && !active && (
         <Alert
           severity="warning"
+          onClose={() => voice.setError(null)}
           action={
-            canRetry && (
-              <Button color="inherit" size="small" onClick={() => upload(last.current!)}>
-                Retry
-              </Button>
-            )
+            <Button color="inherit" size="small" onClick={start} sx={{ whiteSpace: "nowrap", minHeight: 44 }}>
+              Try again
+            </Button>
           }
         >
-          {error}
+          {voice.error}
         </Alert>
       )}
-      <Dialog open={askConsent} onClose={() => setAskConsent(false)}>
-        <DialogTitle sx={{ fontWeight: 800, letterSpacing: "-0.03em", fontSize: 24 }}>
-          Use your <em className="serif" style={{ color: "var(--mui-palette-primary-main)" }}>microphone?</em>
-        </DialogTitle>
-        <DialogContent>
-          <DialogContentText>
-            Your recording is sent to our speech service, converted to text and immediately discarded. We do not keep your audio or use it to train models. You can change this in Profile at any time.
-          </DialogContentText>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setAskConsent(false)}>Not now</Button>
-          <Button variant="contained" onClick={accept}>
-            Allow
-          </Button>
-        </DialogActions>
-      </Dialog>
-    </Stack>
+
+      <MicConsent
+        open={askConsent}
+        onClose={() => setAskConsent(false)}
+        onAllowed={() => {
+          setConsented(true);
+          setAskConsent(false);
+          onConsent?.();
+          void voice.start();
+        }}
+        onError={(m) => voice.setError(m)}
+      />
+    </Box>
   );
 }

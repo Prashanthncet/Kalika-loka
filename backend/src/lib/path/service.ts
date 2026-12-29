@@ -1,5 +1,6 @@
 import type { Types } from "mongoose";
 import { HttpError } from "../api";
+import { learnerProgress } from "../mission";
 import { Lesson, LessonProgress } from "../models/content";
 import { PlacementTest, StudyPlan, type PlacementTestDoc } from "../models/path";
 import type { Doc } from "../models/define";
@@ -45,16 +46,17 @@ export async function lessonsWithProgress(userId: Types.ObjectId) {
   const by = new Map(progress.map((p) => [String(p.lessonId), p]));
   return lessons.map((l) => {
     const p = by.get(String(l._id));
-    return { slug: l.slug, title: l.title, level: l.level, topic: l.topic, skill: l.skill, answered: p?.answered ?? 0, correct: p?.correct ?? 0, mastered: p?.mastered ?? false };
+    return { slug: l.slug, title: l.title, level: l.level, topic: l.topic, skill: l.skill, answered: p?.answered ?? 0, correct: p?.correct ?? 0, mastered: p?.mastered ?? false, recent: [...(p?.recent ?? [])] };
   });
 }
 
 export async function overview(user: { _id: Types.ObjectId; level?: string | null; goal?: string | null; dailyTargetMinutes?: number | null; supportLanguage?: string | null; name?: string | null }) {
-  const [placement, active, plan, lessons] = await Promise.all([
+  const [placement, active, plan, lessons, game] = await Promise.all([
     lastResult(user._id),
     PlacementTest.findOne({ userId: user._id, done: false }).sort({ updatedAt: -1 }).lean(),
     StudyPlan.findOne({ userId: user._id }).lean(),
     lessonsWithProgress(user._id),
+    learnerProgress(user._id),
   ]);
   const level = user.level ?? "beginner";
   const map = buildMap(lessons, level);
@@ -67,6 +69,7 @@ export async function overview(user: { _id: Types.ObjectId; level?: string | nul
       ? { cefr: plan.cefr, goal: plan.goal, weeks: plan.weeks, dailyMinutes: plan.dailyMinutes, startDate: plan.startDate, currentWeek: week, plan: plan.plan, doneTaskIds: plan.doneTaskIds, note: plan.note ?? null }
       : null,
     map,
+    game, // streak, XP and XP level, for the path's header
   };
 }
 

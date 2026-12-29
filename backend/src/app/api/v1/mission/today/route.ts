@@ -1,23 +1,25 @@
 import { limitOrThrow, route } from "@/lib/api";
-import { fillNatives, getOrCreateMission, missionLang, missionState, syncReview } from "@/lib/mission";
-import { Mission } from "@/lib/models/mission";
+import { currentMission, evaluate, fillNatives, missionLang, missionState } from "@/lib/mission";
+import { MissionRun } from "@/lib/models/mission";
 
 /**
- * Today's speaking mission (created on first visit): 5 say-after-me phrases with their meaning in the learner's
- * language, one Talk topic, and the mistake review. Review is marked done automatically when nothing is due.
- * If translation fails the phrases come back with native "" and the next GET retries.
+ * The learner's current mission: warm-up + Easy, Intermediate and Advanced tasks, strictly in order.
+ * An unfinished mission stays here (it carries over); a finished or skipped one is followed by a new one the next day.
+ * The tasks tick themselves from the learner's real practice (see lib/mission). Phrase meanings are filled in the
+ * learner's language; if translation fails they come back "" and the next GET retries.
  */
 export const GET = route({}, async ({ user }) => {
   limitOrThrow(`mission:${user._id}`, 30, 60_000);
-  let m = await getOrCreateMission(user);
+  const cur = await currentMission(user);
+  let m = cur.mission;
   const lang = missionLang(user.supportLanguage);
-  if (m.lang !== lang) {
-    // Learner switched their language today: show the meanings in the new language.
+  if (!m.completedAt && !m.skippedAt && m.lang !== lang) {
+    // Learner switched their language: show the meanings in the new one.
     const phrases = m.phrases.map((p) => ({ en: p.en, native: "" }));
-    await Mission.updateOne({ _id: m._id }, { $set: { lang, phrases } });
+    await MissionRun.updateOne({ _id: m._id }, { $set: { lang, phrases } });
     m = { ...m, lang, phrases };
   }
-  m = await fillNatives(m);
-  const { mission, due, completedNow } = await syncReview(m);
-  return missionState(mission, { due, completedNow });
+  if (!cur.waiting) m = await fillNatives(m);
+  const { mission, completedNow } = await evaluate(m);
+  return missionState(mission, { waiting: cur.waiting, completedNow });
 });

@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useRef, useState } from "react";
-import { ApiError } from "./client";
+import { ApiError, isGatewayError, WAKING_MESSAGE } from "./client";
 
 /**
  * Client for the backend's NDJSON streams (backend/src/lib/providers/stream.ts).
@@ -38,6 +38,7 @@ export function useStream<T = Record<string, unknown>>() {
         const j = await res.json().catch(() => null);
         // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- full reload resets the guest session
         if (res.status === 401) window.location.href = "/session/reset";
+        if (isGatewayError(res.status, j)) throw new ApiError(res.status, "waking", WAKING_MESSAGE);
         throw new ApiError(res.status, j?.error?.code ?? "error", j?.error?.message ?? "Something went wrong.");
       }
       const reader = res.body.getReader();

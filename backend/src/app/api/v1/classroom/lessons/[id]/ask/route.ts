@@ -12,6 +12,8 @@ const body = z.object({
   mode: z.enum(["ask", "discuss"]).default("ask"),
   text: z.string().trim().min(1).max(600),
   explainIn: z.boolean().optional(),
+  /** Explain in this language (Kannada or Telugu) instead of the one saved in the profile. */
+  language: z.enum(["kn", "te"]).optional(),
 });
 
 /** "Raise hand" question, or the student's answer at a discussion scene: Ms. Kavya replies (streamed). */
@@ -23,7 +25,7 @@ export const POST = route({}, async ({ req, user, params }) => {
   if (!l) throw new HttpError(404, "not_found", "Lesson not found.");
   const summary = sceneSummary(l.scenes?.[b.scene] as Scene | null, l.outline[b.scene]?.title ?? l.title);
   return streamText(
-    teacherMessages({ mode: b.mode, lessonTitle: l.title, sceneSummary: summary, text: b.text, learner: { level: l.level, supportLanguage: user.supportLanguage }, explainIn: b.mode === "ask" && b.explainIn === true }),
+    teacherMessages({ mode: b.mode, lessonTitle: l.title, sceneSummary: summary, text: b.text, learner: { level: l.level, supportLanguage: b.language ?? user.supportLanguage }, explainIn: b.mode === "ask" && b.explainIn === true }),
     `classroom:${b.mode}`,
     undefined,
     { maxTokens: teacherMaxTokens(b.mode === "ask" && b.explainIn === true), temperature: 0.4, reasoningEffort: "minimal" },

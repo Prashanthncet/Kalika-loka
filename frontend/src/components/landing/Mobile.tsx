@@ -213,10 +213,10 @@ export default function Mobile() {
   return (
     <div className={s.mob}>
       <header className={cx(s.mBar, scrolled && s.mBarOn)}>
-        <a href="#m-top" className={s.brand} aria-label="Kalika Loka, back to top">
-          <span className={s.brandTile}>K</span>
+        <a href="#m-top" className={s.brand} aria-label="Akshara Loka, back to top">
+          <span className={s.brandTile}>A</span>
           <span className={s.brandName}>
-            Kalika <em>Loka</em>
+            Akshara <em>Loka</em>
           </span>
         </a>
         <ThemeSwitch />
@@ -356,9 +356,9 @@ export default function Mobile() {
         <div className={s.footBody}>
           <div className={s.mFootIn}>
             <p className={s.mFootWord}>
-              Kalika <em lang="kn">ಲೋಕ</em>
+              Akshara <em lang="kn">ಲೋಕ</em>
             </p>
-            <p className={s.mFootSub}>Kalika Loka · a world of learning</p>
+            <p className={s.mFootSub}>Akshara Loka · a world of letters</p>
             <div className={s.mFootLinks}>
               {FOOT_LINKS.flatMap(([, l]) => l)
                 .filter(([h]) => ["/talk", "/games", "/path", "/classroom", "/library", "/profile"].includes(h))

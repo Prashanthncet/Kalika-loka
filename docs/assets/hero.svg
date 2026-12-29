@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="420" viewBox="0 0 1200 420" role="img" aria-labelledby="t d">
-  <title id="t">Kalika Loka — ಕಲಿಕಾ ಲೋಕ</title>
+  <title id="t">Akshara Loka — ಅಕ್ಷರ ಲೋಕ</title>
   <desc id="d">An offline AI English tutor for Kannada-speaking students. Animated banner.</desc>
   <defs>
     <radialGradient id="glow" cx="78%" cy="18%" r="70%">
@@ -45,23 +45,23 @@
 
     <!-- floating Kannada letters -->
     <g class="kn" fill="#b45f2b" opacity=".13" font-size="120">
-      <text x="880" y="150" class="float">ಕ</text>
-      <text x="1040" y="250" class="float f2">ಲಿ</text>
+      <text x="880" y="150" class="float">ಅ</text>
+      <text x="1040" y="250" class="float f2">ಕ್ಷ</text>
       <text x="930" y="370" class="float f3">ಲೋ</text>
-      <text x="1090" y="110" class="float f4" font-size="80">ಅ</text>
+      <text x="1090" y="110" class="float f4" font-size="80">ರ</text>
     </g>
 
     <!-- logo tile -->
     <g class="rise d1">
       <rect x="72" y="64" width="58" height="58" rx="17" fill="#1b1511"/>
-      <text x="101" y="107" text-anchor="middle" class="serif" font-size="38" fill="#f4eee4">K</text>
+      <text x="101" y="107" text-anchor="middle" class="serif" font-size="38" fill="#f4eee4">A</text>
       <text x="148" y="90" class="sans" font-size="13" font-weight="700" letter-spacing="3.2" fill="#b45f2b">OFFLINE · AI ENGLISH TUTOR</text>
       <text x="148" y="113" class="kn" font-size="15" fill="#5c5249">ಕನ್ನಡ ಮಾತನಾಡುವ ವಿದ್ಯಾರ್ಥಿಗಳಿಗಾಗಿ</text>
     </g>
 
     <!-- wordmark -->
     <g class="rise d2">
-      <text x="66" y="236" class="sans" font-size="108" font-weight="800" letter-spacing="-5" fill="#1b1511">Kalika<tspan class="serif" font-weight="400" letter-spacing="-2" font-size="116" fill="#b45f2b" dx="22">Loka.</tspan></text>
+      <text x="66" y="236" class="sans" font-size="97" font-weight="800" letter-spacing="-5" fill="#1b1511">Akshara<tspan class="serif" font-weight="400" letter-spacing="-2" font-size="104" fill="#b45f2b" dx="20">Loka.</tspan></text>
     </g>
 
     <!-- typed line -->
@@ -84,7 +84,7 @@
       <rect x="730" y="96" width="360" height="228" rx="26" fill="#24160f"/>
       <circle cx="790" cy="152" r="22" fill="#b45f2b" class="pulse" opacity=".6"/>
       <circle cx="790" cy="152" r="22" fill="#b45f2b"/>
-      <text x="790" y="159" text-anchor="middle" class="serif" font-size="22" fill="#fff5ea">K</text>
+      <text x="790" y="159" text-anchor="middle" class="serif" font-size="22" fill="#fff5ea">A</text>
       <text x="826" y="146" class="sans" font-size="15" font-weight="700" fill="#f4eee4">Your tutor</text>
       <text x="826" y="167" class="sans" font-size="12.5" fill="#cdbdaa">listening · runs on this computer</text>
       <g fill="url(#wave)">

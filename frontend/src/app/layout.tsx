@@ -3,8 +3,8 @@ import { MotionProvider } from "@/components/motion";
 import ThemeRegistry from "@/theme/ThemeRegistry";
 
 export const metadata: Metadata = {
-  title: { default: "Kalika Loka · ಕಲಿಕಾ ಲೋಕ", template: "%s · Kalika Loka" },
-  description: "Kalika Loka: learn English step by step with an offline AI tutor, Kannada support, speaking practice and an AI classroom.",
+  title: { default: "Akshara Loka · ಅಕ್ಷರ ಲೋಕ", template: "%s · Akshara Loka" },
+  description: "Akshara Loka: learn English step by step with an offline AI tutor, Kannada support, speaking practice and an AI classroom.",
 };
 export const viewport: Viewport = {
   width: "device-width",

@@ -3,25 +3,16 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
-import IconButton from "@mui/material/IconButton";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
-import ArrowUpwardRounded from "@mui/icons-material/ArrowUpwardRounded";
 import AddRounded from "@mui/icons-material/AddRounded";
-import MicRounded from "@mui/icons-material/MicRounded";
-import StopRounded from "@mui/icons-material/StopRounded";
-import GraphicEqRounded from "@mui/icons-material/GraphicEqRounded";
-import PanToolRounded from "@mui/icons-material/PanToolRounded";
-import CloseRounded from "@mui/icons-material/CloseRounded";
-import { AnimatePresence, motion } from "motion/react";
-import { speak, stopSpeaking, waitUntilSilent } from "@/components/ListenButton";
+import LiveDock from "@/components/live/LiveDock";
+import { useLiveVoice, useReplyVoice, type LiveVoice } from "@/components/live/useLiveVoice";
 import { Spark, TutorMessage, UserMessage, Welcome } from "@/components/talk/GeminiChat";
-import MicConsent from "@/components/talk/MicConsent";
 import SessionReport from "@/components/talk/SessionReport";
 import type { Focus, TalkReply, TalkReport, UiTurn } from "@/components/talk/types";
 import { ErrorRetry, LoadingBlock, Thinking } from "@/components/ui";
 import { api, ApiError, useApi } from "@/lib/client";
-import { useVoiceTurn } from "@/lib/voice";
 import { useStream } from "@/lib/stream";
 
 type Me = { level: string; audioConsent: boolean; supportLanguage: string };
@@ -54,12 +45,9 @@ export default function TalkPage() {
   const [turns, setTurns] = useState<UiTurn[]>([]);
   const [text, setText] = useState("");
   const [consent, setConsent] = useState<boolean | null>(null);
-  const [askConsent, setAskConsent] = useState(false);
-  const [voiceOn, setVoiceOn] = useState(true);
-  const [notice, setNotice] = useState<string | null>(null); // why Live stopped by itself
-  const [live, setLive] = useState(false); // hands-free: listen, answer aloud, listen again
-  const [speaking, setSpeaking] = useState(false);
-  const wantLive = useRef(false);
+  const reply = useReplyVoice(VOICE_KEY);
+  const sayAloud = reply.say;
+  const lvRef = useRef<LiveVoice | null>(null);
   const [startError, setStartError] = useState<ApiError | null>(null);
   const [starting, setStarting] = useState(false);
   const [failed, setFailed] = useState<{ text: string; spoken: boolean; durationMs: number | null } | null>(null);
@@ -67,30 +55,9 @@ export default function TalkPage() {
   const turn = useStream<TalkReply>();
   const end = useStream<EndData>();
   const bottom = useRef<HTMLDivElement>(null);
-  const liveRef = useRef(false);
   const creating = useRef<Promise<Session> | null>(null);
 
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- read saved preferences once on mount
-    setVoiceOn(localStorage.getItem(VOICE_KEY) !== "off");
-  }, []);
   const consented = consent ?? me.data?.audioConsent ?? false;
-
-  const say = useCallback(
-    (t: string) => {
-      if (!voiceOn || !t) return;
-      setSpeaking(true);
-      void speak(t, "en");
-      void waitUntilSilent().then(() => setSpeaking(false));
-    },
-    [voiceOn],
-  );
-
-  /** Cut Kalika off (voice, or a reply still being written) and hand the turn back to you. */
-  const interrupt = useCallback(() => {
-    stopSpeaking();
-    setSpeaking(false);
-  }, []);
 
   /** A chat starts the moment you first speak or type (or tap a suggestion): no setup screen. */
   const ensureSession = useCallback(
@@ -141,110 +108,22 @@ export default function TalkPage() {
       });
       // On a retry the screen shows the correct sentence; say it so the learner can hear what to copy.
       const line = r.teach ? `${r.reply} ${r.teach.say_it}` : r.repeat === "retry" && r.correction ? `${r.reply} ${r.correction.corrected}` : r.reply;
-      if (liveRef.current) {
-        setSpeaking(true);
-        void speak(line, "en");
-        await waitUntilSilent();
-        setSpeaking(false);
-      } else say(line);
+      void sayAloud(line, !!lvRef.current?.liveRef.current);
     },
-    [session, turn, say, ensureSession],
+    [session, turn, sayAloud, ensureSession],
   );
 
-  const idleRef = useRef<() => void>(() => {});
-  const badCount = useRef(0); // consecutive understandings that came back empty or failed
-  const voice = useVoiceTurn({
-    onFinal: (t, info) => {
-      badCount.current = 0;
-      void send(t, true, info.durationMs, undefined, info.language);
-    },
-    onIdle: () => idleRef.current(),
+  const lv = useLiveVoice({
+    reply,
+    busy: turn.streaming || end.streaming,
+    consented,
+    onConsented: () => setConsent(true),
+    greeting: turns.length === 0 ? "Hi! I am listening. Say anything in English, Kannada or Telugu." : null,
+    onFinal: (t, info) => void send(t, true, info.durationMs, undefined, info.language),
   });
   useEffect(() => {
-    liveRef.current = live;
-  }, [live]);
-
-  // The Live loop: whenever nothing is happening, start listening again.
-  useEffect(() => {
-    if (!live) return;
-    if (voice.error) {
-      if (/permission|denied|not allowed|not supported|microphone|not found/i.test(voice.error)) {
-        // eslint-disable-next-line react-hooks/set-state-in-effect -- a real microphone problem ends the hands-free chat
-        setLive(false);
-        return;
-      }
-      badCount.current += 1;
-      voice.setError(null);
-      if (badCount.current >= 3) {
-        badCount.current = 0;
-        setNotice("I could not hear you clearly. Check your microphone and tap Live to try again.");
-        endLive();
-        return;
-      }
-    }
-    if (voice.listening || voice.speaking || voice.transcribing || turn.streaming || speaking || end.streaming) return;
-    const id = setTimeout(() => void voice.start(), 350);
-    return () => clearTimeout(id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- endLive is stable enough; voice is read each render
-  }, [live, voice, turn.streaming, speaking, end.streaming]);
-
-  function endLive() {
-    setLive(false);
-    voice.abort();
-    stopSpeaking();
-    setSpeaking(false);
-  }
-
-  // Nobody spoke for a while: stop by ourselves instead of listening forever.
-  useEffect(() => {
-    idleRef.current = () => {
-      if (!liveRef.current) return;
-      setNotice("I paused because it was quiet. Tap Live when you want to continue.");
-      endLive();
-    };
+    lvRef.current = lv;
   });
-  useEffect(() => {
-    if (!notice) return;
-    const id = setTimeout(() => setNotice(null), 12_000);
-    return () => clearTimeout(id);
-  }, [notice]);
-  // A hidden tab for over a minute also ends Live.
-  useEffect(() => {
-    if (!live) return;
-    let id: ReturnType<typeof setTimeout> | undefined;
-    const onVis = () => {
-      clearTimeout(id);
-      if (document.hidden)
-        id = setTimeout(() => {
-          setNotice("I paused because the tab was in the background. Tap Live when you want to continue.");
-          endLive();
-        }, 60_000);
-    };
-    document.addEventListener("visibilitychange", onVis);
-    return () => {
-      document.removeEventListener("visibilitychange", onVis);
-      clearTimeout(id);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- endLive only touches refs and stable setters
-  }, [live]);
-
-  async function startLive(granted = false) {
-    if (!consented && !granted) {
-      wantLive.current = true;
-      return setAskConsent(true);
-    }
-    stopSpeaking();
-    setNotice(null);
-    badCount.current = 0;
-    setLive(true);
-    if (turns.length === 0) {
-      const hi = "Hi! I am listening. Say anything in English, Kannada or Telugu.";
-      setSpeaking(true);
-      void speak(hi, "en");
-      await waitUntilSilent();
-      setSpeaking(false);
-    }
-  }
 
   // Keep the newest message in view: new turns, every streamed word, review text, and the Live bar appearing.
   const streamed = turn.partial?.reply?.length ?? 0;
@@ -263,7 +142,7 @@ export default function TalkPage() {
       clearTimeout(t1);
       clearTimeout(t2);
     };
-  }, [turns.length, turn.streaming, streamed, report, end.streaming, reviewText, live, speaking]);
+  }, [turns.length, turn.streaming, streamed, report, end.streaming, reviewText, lv.live, reply.speaking]);
 
   async function pickTopic(key: string) {
     setStartError(null);
@@ -272,7 +151,7 @@ export default function TalkPage() {
       const s = (await ensureSession(key as TopicKey)) as Session & { opening?: string };
       if (s.opening) {
         setTurns([{ role: "assistant", text: s.opening }]);
-        say(s.opening);
+        void sayAloud(s.opening);
       }
     } catch (e) {
       setStartError(e as ApiError);
@@ -294,30 +173,23 @@ export default function TalkPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- run once when /me arrives
   }, [me.data]);
 
-  function micClick() {
-    if (voice.listening) return voice.stop();
-    if (!consented) return setAskConsent(true);
-    stopSpeaking();
-    void voice.start();
-  }
-
   function submit() {
     const m = text.trim();
     if (!m || turn.streaming) return;
     setText("");
-    stopSpeaking();
+    reply.interrupt();
     void send(m, false, null);
   }
 
   async function finish() {
     if (!session) return;
-    endLive();
+    lv.endLive();
     const d = await end.start(`/talk/sessions/${session.id}/end`);
     if (d?.report) setReport(d.report);
   }
 
   function newChat() {
-    endLive();
+    lv.endLive();
     setSession(null);
     setTurns([]);
     setReport(null);
@@ -335,10 +207,6 @@ export default function TalkPage() {
   const reviewing = end.streaming || !!report || !!end.data;
   const empty = turns.length === 0;
   const chips = focus.data?.focus ? [{ key: "focus", emoji: "🎯", label: "Today's focus", hint: focus.data.focus.topic }, ...CHIPS] : CHIPS;
-  const placeholder = voice.transcribing ? "Understanding you…" : voice.listening ? "Listening…" : "Say or type anything";
-  const liveStatus = speaking ? "Kalika is speaking" : busy ? "Thinking" : voice.transcribing ? "Understanding…" : voice.speaking ? "Hearing you" : voice.listening ? "Listening" : "Getting ready";
-  const liveHint = voice.transcribing ? "Understanding you…" : voice.listening && !voice.speaking ? "Speak in English, ಕನ್ನಡ or తెలుగు" : speaking || busy ? "Hands-free chat is on" : "Just start talking";
-
   return (
     <Box sx={{ maxWidth: 800, mx: "auto", minHeight: { xs: "calc(100dvh - 150px)", md: "calc(100dvh - 120px)" }, display: "flex", flexDirection: "column" }}>
       {!empty && (
@@ -407,208 +275,7 @@ export default function TalkPage() {
         <div ref={bottom} />
       </Box>
 
-      {!reviewing && (
-        <Box
-          sx={{
-            position: "sticky",
-            bottom: { xs: "calc(84px + env(safe-area-inset-bottom))", md: 16 },
-            zIndex: 2,
-            pt: 1,
-          }}
-        >
-          {voice.error && (
-            <Alert severity="warning" onClose={() => voice.setError(null)} sx={{ mb: 1 }}>
-              {voice.error}
-            </Alert>
-          )}
-          <AnimatePresence>
-            {notice && !live && (
-              <Box key="notice" component={motion.div} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 8 }} sx={{ mb: 1 }}>
-                <Alert severity="info" onClose={() => setNotice(null)} role="status">
-                  {notice}
-                </Alert>
-              </Box>
-            )}
-          </AnimatePresence>
-          <AnimatePresence>
-            {speaking && !live && (
-              <Box key="stop" component={motion.div} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 10 }} sx={{ display: "flex", justifyContent: "center", mb: 1 }}>
-                <Button
-                  component={motion.button}
-                  nativeButton
-                                                      whileTap={{ scale: 0.88 }}
-                  onClick={interrupt}
-                  aria-label="Interrupt Kalika"
-                  startIcon={<PanToolRounded sx={{ fontSize: 18 }} />}
-                  sx={{ flexShrink: 0, borderRadius: 999, minHeight: 44, minWidth: 44, px: { xs: 1.25, sm: 2 }, color: "primary.contrastText", bgcolor: "primary.main", textTransform: "none", fontWeight: 700, "&:hover": { bgcolor: "primary.dark" }, "& .MuiButton-startIcon": { mx: { xs: 0, sm: "0 8px 0 -2px" } } }}
-                >
-                  <Box component="span" sx={{ display: { xs: "none", sm: "inline" } }}>
-                    Interrupt
-                  </Box>
-                </Button>
-              </Box>
-            )}
-          </AnimatePresence>
-          <AnimatePresence mode="wait" initial={false}>
-          {live ? (
-            <Box
-              key="live"
-              component={motion.div}
-              initial={{ opacity: 0, y: 20, scale: 0.97 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 14, scale: 0.98 }}
-              transition={{ type: "spring", stiffness: 420, damping: 32 }}
-              sx={{ display: "flex", alignItems: "center", gap: 1.25, pl: 1.25, pr: 1, py: 1, minHeight: 64, borderRadius: 999, bgcolor: "surfaceContainer", border: 1, borderColor: "primary.main", boxShadow: "0 12px 32px -16px rgba(66,133,244,.55)" }}
-            >
-              <Box sx={{ position: "relative", width: 44, height: 44, flexShrink: 0, display: "grid", placeItems: "center" }}>
-                {(voice.listening || speaking) && (
-                  <Box
-                    aria-hidden
-                    component={motion.span}
-                    initial={{ scale: 0.9, opacity: 0.55 }}
-                    animate={{ scale: 1.5, opacity: 0 }}
-                    transition={{ duration: 1.6, repeat: Infinity, ease: "easeOut" }}
-                    sx={{ position: "absolute", inset: 4, borderRadius: "50%", border: 2, borderColor: speaking ? "#9b72cb" : "#4285f4" }}
-                  />
-                )}
-                <Box
-                  aria-hidden
-                  component={motion.div}
-                  animate={speaking ? { scale: [0.9, 1.12, 0.9] } : busy || voice.transcribing ? { rotate: 360 } : voice.speaking ? { scale: 1.25 } : voice.listening ? { scale: [1, 1.08, 1] } : { scale: 0.85 }}
-                  transition={speaking ? { duration: 0.9, repeat: Infinity } : busy || voice.transcribing ? { duration: 1.4, repeat: Infinity, ease: "linear" } : { duration: 1.8, repeat: Infinity }}
-                  sx={{ width: 32, height: 32, borderRadius: "50%", background: "linear-gradient(135deg,#4285f4,#9b72cb 55%,#d96570)" }}
-                />
-              </Box>
-              <Box sx={{ minWidth: 0, flex: 1 }}>
-                <Typography aria-live="polite" noWrap sx={{ fontWeight: 650, fontSize: 15, lineHeight: 1.25 }}>
-                  {liveStatus}
-                </Typography>
-                <Typography noWrap variant="body2" color="text.secondary" sx={{ lineHeight: 1.25 }}>
-                  {liveHint}
-                </Typography>
-              </Box>
-              <AnimatePresence initial={false}>{speaking && <Button
-                component={motion.button}
-                nativeButton
-                initial={{ opacity: 0, scale: 0.8 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.8 }}
-                whileTap={{ scale: 0.88 }}
-                onClick={interrupt}
-                aria-label="Interrupt Kalika"
-                startIcon={<PanToolRounded sx={{ fontSize: 18 }} />}
-                sx={{ flexShrink: 0, borderRadius: 999, minHeight: 44, minWidth: 44, px: { xs: 1.25, sm: 2 }, color: "primary.contrastText", bgcolor: "primary.main", textTransform: "none", fontWeight: 700, "&:hover": { bgcolor: "primary.dark" }, "& .MuiButton-startIcon": { mx: { xs: 0, sm: "0 8px 0 -2px" } } }}
-                >
-                <Box component="span" sx={{ display: { xs: "none", sm: "inline" } }}>
-                  Interrupt
-                </Box>
-                </Button>}</AnimatePresence>
-              <IconButton
-                component={motion.button}
-                nativeButton
-                whileTap={{ scale: 0.85 }}
-                onClick={endLive}
-                aria-label="End live chat"
-                sx={{ flexShrink: 0, width: 44, height: 44, bgcolor: "error.main", color: "error.contrastText", "&:hover": { bgcolor: "error.dark" } }}
-              >
-                <CloseRounded />
-              </IconButton>
-            </Box>
-          ) : (
-          <Box
-            key="composer"
-            component={motion.form}
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 12 }}
-            transition={{ type: "spring", stiffness: 380, damping: 30 }}
-            onSubmit={(e) => {
-              e.preventDefault();
-              submit();
-            }}
-            sx={{ px: 1.5, pt: 1, pb: 0.75, borderRadius: "28px", bgcolor: "surfaceContainer", border: 1, borderColor: voice.listening ? "primary.main" : "divider", boxShadow: "0 10px 30px -18px rgba(40,22,10,.45)", transition: "border-color 160ms" }}
-          >
-            <Box
-              component="textarea"
-              rows={1}
-              value={voice.listening ? voice.interim : text}
-              readOnly={voice.listening}
-              placeholder={placeholder}
-              aria-label="Your message"
-              maxLength={800}
-              onChange={(e) => {
-                setText(e.target.value);
-                e.currentTarget.style.height = "auto";
-                e.currentTarget.style.height = `${Math.min(e.currentTarget.scrollHeight, 140)}px`;
-              }}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
-                  e.preventDefault();
-                  submit();
-                }
-              }}
-              sx={{ display: "block", width: "100%", boxSizing: "border-box", border: 0, outline: 0, resize: "none", bgcolor: "transparent", color: "text.primary", font: "inherit", fontSize: 17, lineHeight: 1.5, px: 1, py: 1, minHeight: 44, maxHeight: 140, "&::placeholder": { color: "text.disabled" } }}
-            />
-            <Stack direction="row" sx={{ alignItems: "center", justifyContent: "space-between" }}>
-              <Box />
-              <Stack direction="row" spacing={0.75} sx={{ alignItems: "center" }}>
-                {voice.supported && (
-                  <Button component={motion.button} nativeButton whileTap={{ scale: 0.88 }} whileHover={{ scale: 1.05 }} onClick={() => void startLive()} disabled={busy} startIcon={<GraphicEqRounded />} aria-label="Start a live conversation" sx={{ minHeight: 44, borderRadius: 999, px: 2, textTransform: "none", fontWeight: 700, color: "primary.contrastText", bgcolor: "primary.main", "&:hover": { bgcolor: "primary.dark" } }}>
-                    Live
-                  </Button>
-                )}
-                {voice.supported && (
-                  <IconButton
-                    component={motion.button} nativeButton
-                    whileTap={{ scale: 0.86 }}
-                    onClick={micClick}
-                    disabled={busy}
-                    aria-label={voice.listening ? "Stop and send" : "Speak"}
-                    sx={{ width: 44, height: 44, color: voice.listening ? "primary.contrastText" : "text.primary", bgcolor: voice.listening ? "primary.main" : "transparent", "&:hover": { bgcolor: voice.listening ? "primary.dark" : "surfaceContainerHigh" }, animation: voice.listening ? "klRing 1.4s ease-out infinite" : "none", "@keyframes klRing": { "0%": { boxShadow: "0 0 0 0 rgba(217,101,112,.5)" }, "100%": { boxShadow: "0 0 0 14px rgba(217,101,112,0)" } } }}
-                  >
-                    {voice.listening ? <StopRounded /> : <MicRounded />}
-                  </IconButton>
-                )}
-                <IconButton component={motion.button} nativeButton whileTap={{ scale: 0.82, rotate: -12 }} type="submit" aria-label="Send" disabled={busy || voice.listening || !text.trim()} sx={{ width: 44, height: 44, bgcolor: "primary.main", color: "primary.contrastText", "&:hover": { bgcolor: "primary.dark" }, "&.Mui-disabled": { bgcolor: "surfaceContainerHigh" } }}>
-                  <ArrowUpwardRounded />
-                </IconButton>
-              </Stack>
-            </Stack>
-          </Box>
-          )}
-          </AnimatePresence>
-          <Stack direction="row" sx={{ justifyContent: "space-between", alignItems: "center", px: 1.5, mt: 0.75, gap: 1, flexWrap: "wrap" }}>
-            <Typography variant="caption" color="text.disabled">
-              Tap Live to talk hands-free in English, ಕನ್ನಡ or తెలుగు.
-            </Typography>
-            <Button
-              onClick={() => {
-                const v = !voiceOn;
-                setVoiceOn(v);
-                localStorage.setItem(VOICE_KEY, v ? "on" : "off");
-                if (!v) stopSpeaking();
-              }}
-              sx={{ minHeight: 44, textTransform: "none", color: "text.secondary" }}
-            >
-              Read replies aloud: {voiceOn ? "On" : "Off"}
-            </Button>
-          </Stack>
-        </Box>
-      )}
-
-      <MicConsent
-        open={askConsent}
-        onClose={() => setAskConsent(false)}
-        onAllowed={() => {
-          setConsent(true);
-          setAskConsent(false);
-          if (wantLive.current) {
-            wantLive.current = false;
-            void startLive(true);
-          } else void voice.start();
-        }}
-        onError={(m) => voice.setError(m)}
-      />
+      {!reviewing && <LiveDock lv={lv} reply={reply} text={text} setText={setText} onSubmit={submit} busy={busy} />}
     </Box>
   );
 }

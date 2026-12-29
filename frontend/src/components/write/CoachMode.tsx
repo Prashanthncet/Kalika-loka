@@ -4,7 +4,9 @@ import { AnimatePresence, motion } from "motion/react";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import ButtonBase from "@mui/material/ButtonBase";
+import Alert from "@mui/material/Alert";
 import Grid from "@mui/material/Grid";
+import InputAdornment from "@mui/material/InputAdornment";
 import IconButton from "@mui/material/IconButton";
 import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
@@ -13,9 +15,13 @@ import ArrowBackRounded from "@mui/icons-material/ArrowBackRounded";
 import ArrowForwardRounded from "@mui/icons-material/ArrowForwardRounded";
 import DeleteOutline from "@mui/icons-material/DeleteOutlined";
 import HistoryRounded from "@mui/icons-material/HistoryRounded";
+import MicRounded from "@mui/icons-material/MicRounded";
+import StopRounded from "@mui/icons-material/StopRounded";
+import MicConsent from "@/components/talk/MicConsent";
 import { ErrorRetry, Eyebrow, LoadingBlock, Panel, Tag, Thinking } from "@/components/ui";
 import { api, ApiError, useApi } from "@/lib/client";
 import { useStream } from "@/lib/stream";
+import { useVoiceTurn } from "@/lib/voice";
 import { EditorialNote, WritingSurface } from "./Surface";
 
 type Stage = "blank" | "outline" | "draft" | "revision";
@@ -212,6 +218,16 @@ function Workspace({ id, onBack }: { id: string; onBack: () => void }) {
   const [message, setMessage] = useState("");
   const [showHistory, setShowHistory] = useState(false);
   const s = useStream<Reply & { version?: number }>();
+  // Speak the question instead of typing it: language is detected, and listening stops when you stop talking.
+  const me = useApi<{ audioConsent: boolean }>("/me");
+  const [consent, setConsent] = useState<boolean | null>(null);
+  const [askConsent, setAskConsent] = useState(false);
+  const voice = useVoiceTurn({ onFinal: (t) => setMessage((m) => (m.trim() ? `${m.trim()} ${t}` : t).slice(0, 600)) });
+  function micClick() {
+    if (voice.listening) return voice.stop();
+    if (!(consent ?? me.data?.audioConsent)) return setAskConsent(true);
+    void voice.start();
+  }
 
   if (sess.loading && !sess.data) return <LoadingBlock rows={3} />;
   if (sess.error) return <ErrorRetry error={sess.error} onRetry={sess.reload} />;
@@ -305,12 +321,40 @@ function Workspace({ id, onBack }: { id: string; onBack: () => void }) {
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && !s.streaming && (text.trim() || message.trim()) && void ask()}
-                slotProps={{ htmlInput: { maxLength: 600 } }}
+                sx={{ flex: 1, minWidth: 0 }}
+                slotProps={{
+                  htmlInput: { maxLength: 600 },
+                  input: {
+                    endAdornment: voice.supported ? (
+                      <InputAdornment position="end">
+                        <IconButton onClick={micClick} disabled={s.streaming || voice.transcribing} aria-label={voice.listening ? "Stop and add to your question" : "Speak your question"} edge="end" sx={{ width: 44, height: 44, color: voice.listening ? "primary.contrastText" : "text.secondary", bgcolor: voice.listening ? "primary.main" : "transparent", "&:hover": { bgcolor: voice.listening ? "primary.dark" : "surfaceContainerHigh" } }}>
+                          {voice.listening ? <StopRounded /> : <MicRounded />}
+                        </IconButton>
+                      </InputAdornment>
+                    ) : undefined,
+                  },
+                }}
+                helperText={voice.listening ? "Listening… speak English, ಕನ್ನಡ or తెలుగు" : voice.transcribing ? "Understanding you…" : undefined}
               />
               <Button variant="contained" size="large" onClick={ask} disabled={s.streaming || (!text.trim() && !message.trim())} sx={{ flexShrink: 0 }}>
                 {s.streaming ? "Coach is reading…" : "Get my next step"}
               </Button>
             </Stack>
+            {voice.error && (
+              <Alert severity="warning" onClose={() => voice.setError(null)}>
+                {voice.error}
+              </Alert>
+            )}
+            <MicConsent
+              open={askConsent}
+              onClose={() => setAskConsent(false)}
+              onAllowed={() => {
+                setConsent(true);
+                setAskConsent(false);
+                void voice.start();
+              }}
+              onError={(m) => voice.setError(m)}
+            />
             <Typography variant="caption" color="text.secondary">
               The coach will not write it for you. It finds the one thing that matters most right now and asks a question to get you there. Each request saves a version.
             </Typography>

@@ -36,7 +36,7 @@ function Library() {
 
   return (
     <>
-      <title>AI Classroom · Kalika Loka</title>
+      <title>AI Classroom · Akshara Loka</title>
       <PageHeader
         eyebrow="AI Classroom"
         title="A class that waits"

@@ -64,6 +64,7 @@ export default function RepeatTab({ audioConsent }: { audioConsent: boolean }) {
           {t.tip && <Typography className="serif" sx={{ fontSize: 18 }}>Tip: {t.tip}</Typography>}
           <Recorder
             audioConsent={audioConsent}
+            label="Say it"
             onTranscript={(x) => {
               setHeard(x);
               void compare(x);

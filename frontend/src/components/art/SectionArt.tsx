@@ -440,7 +440,7 @@ function Tutor() {
         <rect x="102" y="56" width="108" height="72" rx="5" fill="#3a2519" />
         <circle cx="114" cy="68" r="7" fill="#b45f2b" />
         <Serif x={114} y={72.5} size={11} fill="#fbf6ec">
-          K
+          A
         </Serif>
         <rect x="126" y="62" width="64" height="16" rx="8" fill="#f4eee4" />
         <rect x="132" y="68" width="40" height="4" rx="2" fill="#5c5249" opacity=".6" />

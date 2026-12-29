@@ -46,7 +46,7 @@ export const GET = route({}, async ({ user }) => {
   );
   return new Response(
     JSON.stringify({ profile: { name: user.name, level: user.level, goal: user.goal, supportLanguage: user.supportLanguage }, ...data }, null, 2),
-    { headers: { "Content-Type": "application/json", "Content-Disposition": 'attachment; filename="my-kalika-loka-data.json"' } },
+    { headers: { "Content-Type": "application/json", "Content-Disposition": 'attachment; filename="my-akshara-loka-data.json"' } },
   );
 });
 

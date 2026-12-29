@@ -28,7 +28,7 @@ export default function Page() {
 
   return (
     <>
-      <title>Pronunciation · Kalika Loka</title>
+      <title>Pronunciation · Akshara Loka</title>
       <PageHeader
         eyebrow="Pronounce · Drills"
         title="Train your ear,"
@@ -49,7 +49,7 @@ export default function Page() {
         {me.data && drills.data && tab === "pairs" && <PairsTab groups={drills.data.groups} pairs={drills.data.pairs} audioConsent={me.data.audioConsent} />}
         {drills.data && tab === "dictation" && <DictationTab sentences={drills.data.dictation} rate={rate} setRate={setRate} />}
         <Typography variant="caption" color="text.disabled" sx={{ display: "block", mt: 3 }}>
-          Voices are your browser&apos;s own. Speech recognition may need an internet connection in some browsers; you can always type instead.
+          Voices are your browser&apos;s own. When you speak, recording stops by itself once you go quiet, and you can always type instead.
         </Typography>
       </Box>
     </>

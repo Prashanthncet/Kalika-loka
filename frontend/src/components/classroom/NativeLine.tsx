@@ -9,6 +9,7 @@ import VolumeUpRounded from "@mui/icons-material/VolumeUpRounded";
 import { api } from "@/lib/client";
 import { STAGE_ACCENT, STAGE_MUTED, STAGE_TEXT } from "./Stage";
 import { hasVoice, SEE_IN, type Native } from "./native";
+import { getNativePrefs, speakNative, useVoiceOffer } from "./nativeVoice";
 import { onVoicesReady } from "./voice";
 
 const cache = new Map<string, string>(); // `${lang}:${text}` -> translation (shared by every lesson on this page)
@@ -24,6 +25,8 @@ export default function NativeLine({ text, lang, onListen }: { text: string; lan
   const [failed, setFailed] = useState<string | null>(null);
   const [voice, setVoice] = useState(false);
   const inflight = useRef<string | null>(null);
+  const offer = useVoiceOffer();
+  const canListen = voice || !!offer?.native;
 
   useEffect(() => onVoicesReady(() => setVoice(hasVoice(lang))), [lang]);
 
@@ -47,11 +50,14 @@ export default function NativeLine({ text, lang, onListen }: { text: string; lan
     };
   }, [open, key, text, lang]);
 
-  function listen() {
-    if (!out || !("speechSynthesis" in window)) return;
+  async function listen() {
+    if (!out) return;
+    onListen?.();
+    const p = getNativePrefs();
+    if (p.engine === "ai" && (await speakNative(out, lang, { voice: p.voice }))) return;
+    if (!("speechSynthesis" in window)) return;
     const v = window.speechSynthesis.getVoices().find((x) => x.lang.toLowerCase().startsWith(lang));
     if (!v) return;
-    onListen?.();
     const u = new SpeechSynthesisUtterance(out);
     u.voice = v;
     u.lang = v.lang;
@@ -78,8 +84,8 @@ export default function NativeLine({ text, lang, onListen }: { text: string; lan
           <Typography lang={lang} className={lang} sx={{ flex: 1, minWidth: 0, fontSize: { xs: 17, md: 19 }, lineHeight: 1.6, color: out ? STAGE_TEXT : STAGE_MUTED, overflowWrap: "anywhere" }}>
             {out ?? (failed === key ? "Could not translate right now. Tap Hide and try again." : "Translating…")}
           </Typography>
-          {out && voice && (
-            <IconButton aria-label="Listen to this line" onClick={listen} sx={{ width: 44, height: 44, color: STAGE_ACCENT, flexShrink: 0 }}>
+          {out && canListen && (
+            <IconButton aria-label="Listen to this line" onClick={() => void listen()} sx={{ width: 44, height: 44, color: STAGE_ACCENT, flexShrink: 0 }}>
               <VolumeUpRounded />
             </IconButton>
           )}

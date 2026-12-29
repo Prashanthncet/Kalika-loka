@@ -5,7 +5,7 @@ import { User } from "./models/user";
 const g = globalThis as unknown as { _mongoose?: { conn?: typeof mongoose; p?: Promise<typeof mongoose> } };
 const cache = (g._mongoose ??= {});
 
-const open = () => mongoose.connect(env().MONGODB_URI, { serverSelectionTimeoutMS: 5000 });
+const open = () => mongoose.connect(env().MONGODB_URI, { serverSelectionTimeoutMS: 5000, maxPoolSize: 10 });
 
 /** A failed connect (Atlas DNS/network blip on a cold start) should not turn into a 500: retry once. */
 async function openWithRetry() {

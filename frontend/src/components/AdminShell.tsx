@@ -36,12 +36,12 @@ export function AdminMark() {
     <Box sx={{ display: "flex", alignItems: "center", gap: 1.25 }}>
       <Box aria-hidden sx={{ width: 34, height: 34, borderRadius: "11px", display: "grid", placeItems: "center", bgcolor: "ink", color: "background.default", boxShadow: "inset 0 -3px 0 rgba(0,0,0,.25)" }}>
         <Box component="span" className="serif" sx={{ fontSize: 21, lineHeight: 1, mt: "1px" }}>
-          K
+          A
         </Box>
       </Box>
       <Box sx={{ lineHeight: 1 }}>
         <Typography sx={{ fontWeight: 800, letterSpacing: "-0.04em", fontSize: 18, lineHeight: 1 }}>
-          Kalika
+          Akshara
           <Box component="span" className="serif" sx={{ color: "primary.main", fontSize: 20, ml: 0.4 }}>
             Loka
           </Box>

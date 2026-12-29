@@ -6,7 +6,7 @@ export default function ClassroomLessonPage() {
   const { id } = useParams<{ id: string }>();
   return (
     <>
-      <title>AI Classroom · Kalika Loka</title>
+      <title>AI Classroom · Akshara Loka</title>
       <Player id={id} />
     </>
   );

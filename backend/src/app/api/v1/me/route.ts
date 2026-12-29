@@ -10,4 +10,5 @@ export const GET = route({}, async ({ user: u }) => ({
   dailyTargetMinutes: u.dailyTargetMinutes,
   onboardingComplete: u.onboardingComplete,
   audioConsent: u.audioConsent,
+  joinedAt: u.createdAt,
 }));

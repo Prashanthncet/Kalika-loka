@@ -57,6 +57,7 @@ export default function ShadowTab({ sentences, audioConsent, rate, setRate }: { 
             <Typography sx={{ fontWeight: 650, mb: 1 }}>Now say it, straight after the voice. Copy its rhythm, not just the words.</Typography>
             <Recorder
               audioConsent={audioConsent}
+              label="Say it"
               onTranscript={(x) => {
                 setHeard(x);
                 void compare(x);

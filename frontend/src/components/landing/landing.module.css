@@ -1,5 +1,5 @@
 /*
- * Kalika Loka landing. Editorial paper + espresso + terracotta + sage, serif-italic accents, Kannada touches.
+ * Akshara Loka landing. Editorial paper + espresso + terracotta + sage, serif-italic accents, Kannada touches.
  * Light/dark follow the app's colour scheme class on <html> (MUI `colorSchemeSelector: "class"`).
  * Desktop (.desk) shows from 900px; the phone layout (.mob) below it, matching the app's M3 breakpoint.
  */
@@ -489,7 +489,8 @@
 .mBarOn { background: color-mix(in srgb, var(--paper) 88%, transparent); backdrop-filter: blur(16px); box-shadow: 0 1px 0 var(--line); }
 .mBar .brand { flex: 1; min-width: 0; gap: 9px; }
 .mBar .brandTile { width: 34px; height: 34px; font-size: 21px; border-radius: 10px; }
-.mBar .brandName { font-size: 18px; }
+.mBar .brandName { font-size: 18px; white-space: nowrap; }
+@media (max-width: 355px) { .mBar .brandTile { display: none; } .mBar .brandName { font-size: 17px; } }
 .page .mOpen { display: inline-flex; align-items: center; gap: 4px; height: 40px; padding: 0 16px; border-radius: 999px; background: var(--ink); color: var(--bg); font-size: 13.5px; font-weight: 700; flex: none; }
 .mMain { padding-bottom: 8px; }
 .mPad { padding: 0 16px; }

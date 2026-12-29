@@ -72,7 +72,7 @@ function Practice({ q, consent, onBack }: { q: Q; consent: boolean; onBack: () =
       <Card sx={{ p: 2.5 }}>
         <Stack spacing={1.5}>
           <Typography variant="h5" component="h3">Your answer</Typography>
-          <Recorder audioConsent={consent} onTranscript={(t) => setAnswer(t)} />
+          <Recorder audioConsent={consent} label="Speak your answer" onTranscript={(t) => setAnswer(t)} />
           <TextField label="Speak it, or type it (you can edit before sending)" value={answer} onChange={(e) => setAnswer(e.target.value)} multiline minRows={4} maxRows={10} slotProps={{ htmlInput: { maxLength: 1500 } }} helperText={`${answer.length}/1500`} />
           <Button variant="contained" size="large" onClick={submit} disabled={busy || answer.trim().length < 3} sx={{ alignSelf: { xs: "stretch", sm: "flex-start" } }}>
             Get feedback
@@ -157,14 +157,14 @@ export default function Page() {
   if (current && me.data)
     return (
       <>
-        <title>Interview prep · Kalika-loka</title>
+        <title>Interview prep · Akshara Loka</title>
         <Practice key={current.id} q={current} consent={me.data.audioConsent} onBack={() => setActive(null)} />
       </>
     );
 
   return (
     <>
-      <title>Interview prep · Kalika-loka</title>
+      <title>Interview prep · Akshara Loka</title>
       <PageHeader title="Interview prep" subtitle="Practise real questions out loud. Get a checklist, a corrected answer and a stronger one." />
       {(qs.loading || me.loading) && <LoadingBlock rows={4} />}
       {qs.error && <ErrorRetry error={qs.error} onRetry={qs.reload} />}

@@ -4,20 +4,20 @@ import { motion } from "motion/react";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Grid from "@mui/material/Grid";
-import IconButton from "@mui/material/IconButton";
 import Stack from "@mui/material/Stack";
-import TextField from "@mui/material/TextField";
 import ToggleButton from "@mui/material/ToggleButton";
 import ToggleButtonGroup from "@mui/material/ToggleButtonGroup";
 import Typography from "@mui/material/Typography";
 import AddRounded from "@mui/icons-material/AddRounded";
-import ArrowUpwardRounded from "@mui/icons-material/ArrowUpwardRounded";
 import HistoryRounded from "@mui/icons-material/HistoryRounded";
 import Correction, { TutorResult } from "@/components/Correction";
+import LiveDock from "@/components/live/LiveDock";
+import { useLiveVoice, useReplyVoice, type LiveVoice } from "@/components/live/useLiveVoice";
 import { EmptyState, ErrorRetry, Eyebrow, PageHeader, Panel, Thinking } from "@/components/ui";
 import { api, useApi } from "@/lib/client";
 import { useStream } from "@/lib/stream";
 
+const VOICE_KEY = "kl_tutor_voice";
 type Mode = "correct" | "explain" | "questions" | "free";
 const MODES: { v: Mode; l: string; hint: string; starters: string[] }[] = [
   { v: "correct", l: "Correct my sentence", hint: "Type a sentence you want checked", starters: ["Yesterday I go to college by bus.", "She don't like coffee.", "I am having two brothers."] },
@@ -78,6 +78,11 @@ export default function Page() {
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [text, setText] = useState("");
   const s = useStream<Final>();
+  const me = useApi<{ audioConsent: boolean }>("/me");
+  const [consent, setConsent] = useState<boolean | null>(null);
+  const reply = useReplyVoice(VOICE_KEY);
+  const sayAloud = reply.say;
+  const lvRef = useRef<LiveVoice | null>(null);
   const sessions = useApi<Sessions>("/tutor/sessions");
   const end = useRef<HTMLDivElement>(null);
   const lastSent = useRef("");
@@ -91,6 +96,7 @@ export default function Page() {
   async function send(message = text) {
     if (!message.trim() || s.streaming) return;
     lastSent.current = message;
+    reply.interrupt();
     setText("");
     setMsgs((m) => (m.at(-1)?.role === "user" && m.at(-1)?.text === message ? m : [...m, { role: "user", text: message }]));
     const r = await s.start("/tutor/chat/stream", { sessionId, mode, message });
@@ -98,6 +104,9 @@ export default function Page() {
     setSessionId(r.sessionId);
     setMsgs((m) => [...m, { role: "assistant", text: r.result.reply, data: r.result, degraded: r.degraded }]);
     void sessions.reload();
+    // Read the reply (and, when it fixed a sentence, the corrected sentence) so the learner hears what to copy.
+    const fixed = r.result.corrected && r.result.corrected.trim() !== r.result.original?.trim() ? ` ${r.result.corrected}` : "";
+    void sayAloud(`${r.result.reply}${fixed}`, !!lvRef.current?.liveRef.current);
   }
 
   async function open(id: string) {
@@ -114,11 +123,23 @@ export default function Page() {
     setMsgs([]);
   }
 
+  const lv = useLiveVoice({
+    reply,
+    busy: s.streaming,
+    consented: consent ?? me.data?.audioConsent ?? false,
+    onConsented: () => setConsent(true),
+    greeting: msgs.length === 0 ? "Hi! I am listening. Ask me anything in English, Kannada or Telugu." : null,
+    onFinal: (t) => void send(t),
+  });
+  useEffect(() => {
+    lvRef.current = lv;
+  });
+
   const recent = sessions.data?.sessions.slice(0, 8) ?? [];
 
   return (
     <>
-      <title>AI tutor · Kalika Loka</title>
+      <title>AI tutor · Akshara Loka</title>
       <PageHeader
         eyebrow="AI tutor"
         title="Ask, practise,"
@@ -175,31 +196,7 @@ export default function Page() {
               <div ref={end} />
             </Stack>
 
-            <Box sx={{ position: "sticky", bottom: { xs: "calc(84px + env(safe-area-inset-bottom))", md: 16 }, zIndex: 2, pt: 1 }}>
-              <Stack
-                direction="row"
-                spacing={1}
-                sx={{ alignItems: "flex-end", p: 0.75, pl: 0.5, borderRadius: "26px", border: 1, borderColor: "divider", bgcolor: "paperRaised", boxShadow: "0 24px 48px -30px rgba(60,35,15,.45)", "& .MuiOutlinedInput-root": { bgcolor: "transparent" }, "& .MuiOutlinedInput-notchedOutline": { border: "0 !important" } }}
-              >
-                <TextField
-                  value={text}
-                  onChange={(e) => setText(e.target.value)}
-                  placeholder={current.hint}
-                  multiline
-                  maxRows={4}
-                  slotProps={{ htmlInput: { maxLength: 1000, "aria-label": "Message to tutor" } }}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" && !e.shiftKey) {
-                      e.preventDefault();
-                      void send();
-                    }
-                  }}
-                />
-                <IconButton onClick={() => send()} disabled={s.streaming || !text.trim()} aria-label="Send" sx={{ flexShrink: 0, bgcolor: "primary.main", color: "primary.contrastText", "&:hover": { bgcolor: "primary.dark" }, "&.Mui-disabled": { bgcolor: "surfaceContainerHigh" }, width: 48, height: 48 }}>
-                  <ArrowUpwardRounded />
-                </IconButton>
-              </Stack>
-            </Box>
+            <LiveDock lv={lv} reply={reply} text={text} setText={setText} onSubmit={() => void send()} busy={s.streaming} placeholder={current.hint} label="Message to tutor" maxLength={1000} />
           </Stack>
         </Grid>
 

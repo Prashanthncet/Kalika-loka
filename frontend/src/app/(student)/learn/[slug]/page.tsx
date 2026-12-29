@@ -41,6 +41,8 @@ export default function Page({ params }: { params: Promise<{ slug: string }> }) 
   const [burst, setBurst] = useState(0);
 
   const q = useMemo(() => data?.questions.find((x) => x.id === (current ?? data.questions[0]?.id)), [data, current]);
+  // wrong answers can take mastery away again, so the latest answer wins over what was loaded before the quiz
+  const won = score.total > 0 ? score.mastered : !!data?.progress.mastered;
   const finished = data && !q ? true : data && seen.length >= data.questions.length && !result && current === "__done";
 
   async function submit() {
@@ -81,7 +83,7 @@ export default function Page({ params }: { params: Promise<{ slug: string }> }) 
 
   return (
     <Stack spacing={3.5} sx={{ maxWidth: 780 }}>
-      <title>{`${lesson.title} · Kalika Loka`}</title>
+      <title>{`${lesson.title} · Akshara Loka`}</title>
       <Button component={Link} href="/learn" startIcon={<ArrowBackRounded />} color="inherit" sx={{ alignSelf: "flex-start", ml: -1.5, color: "text.secondary" }}>
         All lessons
       </Button>
@@ -216,16 +218,19 @@ export default function Page({ params }: { params: Promise<{ slug: string }> }) 
           <Stack spacing={2}>
             <Eyebrow color="#e29358 !important">Lesson complete</Eyebrow>
             <Typography component="h2" sx={{ fontSize: { xs: 36, md: 48 }, fontWeight: 800, letterSpacing: "-0.045em", lineHeight: 1 }}>
-              Nice work!
+              {won ? "Conquered!" : "Nice work!"}
             </Typography>
             <Typography className="serif" sx={{ fontSize: { xs: 21, md: 24 } }}>
               You answered {score.right} of {score.total} correctly this time.
             </Typography>
             <Typography sx={{ color: "#cdbdaa !important" }}>
-              {score.mastered ? "You have mastered this lesson." : "Mastery needs repeated correct answers, so practise it again on another day."}
+              {won ? "You have mastered this topic. The next step on your path is open." : "You are getting closer. Practise again to conquer it and open the next step."}
             </Typography>
-            <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5}>
-              <Button variant="contained" component={Link} href="/learn">
+            <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5} sx={{ "& .MuiButton-root": { minHeight: 44 } }}>
+              <Button variant="contained" component={Link} href="/path">
+                {won ? "See my next step" : "Back to my path"}
+              </Button>
+              <Button component={Link} href="/learn" sx={{ color: "#f4eee4" }}>
                 More lessons
               </Button>
               <Button variant="outlined" sx={{ color: "#f4eee4", borderColor: "rgba(244,238,228,.3)", "&:hover": { borderColor: "#f4eee4" } }} onClick={() => { setSeen([]); setScore({ right: 0, total: 0, mastered: score.mastered }); setCurrent(null); setResult(null); setAnswer(""); reload(); }}>

@@ -21,7 +21,7 @@ export default function NotFound() {
       />
       <noscript>
         <p style={{ position: "absolute", inset: "45% 0 auto", textAlign: "center", color: "#eafaf6", fontFamily: "system-ui, sans-serif" }}>
-          This page sank. <a href="/dashboard" style={{ color: "#8fe6d8" }}>Back to Kalika Loka</a>
+          This page sank. <a href="/dashboard" style={{ color: "#8fe6d8" }}>Back to Akshara Loka</a>
         </p>
       </noscript>
     </main>

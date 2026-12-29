@@ -10,7 +10,7 @@
 - [x] 7 Progress/analytics (skill evidence, weekly, repeated mistakes), pronunciation practice (no score)
 - [x] 8 Hardening: rate limits, data export/delete, feature kill switches, provider health, Docker Compose for services
 - [x] 9 Restructure and polish: two folders (frontend incl. admin, backend), no student login, embedded dev MongoDB, XP/levels/badges, animated UI
-- [x] 10 Kalika Loka v2: editorial redesign; offline Ollama by default; streaming replies; My path (level test, plan, mastery map, calendar); Talk with session review, Mistake book and tutor memory; 14 Indian role-plays, minimal pairs and dictation; writing coach, games, phrasebook and Anki export; AI Classroom with debate; Library with cited Q&A, chapters, quizzes and notebook
+- [x] 10 Akshara Loka v2: editorial redesign; offline Ollama by default; streaming replies; My path (level test, plan, mastery map, calendar); Talk with session review, Mistake book and tutor memory; 14 Indian role-plays, minimal pairs and dictation; writing coach, games, phrasebook and Anki export; AI Classroom with debate; Library with cited Q&A, chapters, quizzes and notebook
 - [ ] Expo mobile app (deferred, see DECISIONS #11)
 
 ## Verified (dev servers via `npm run dev`, embedded MongoDB, Windows)
@@ -30,7 +30,7 @@
 - Production mode (`next start`) was built but not browser-tested; production cookies are `Secure`, so use HTTPS beyond localhost.
 - Animations were checked in screenshots and real-Chrome flows, not on physical phones.
 
-## Round 10 (Kalika Loka v2), verified on Windows, 16 GB RAM, CPU-only Ollama (qwen3:4b-instruct, nomic-embed-text)
+## Round 10 (Akshara Loka v2), verified on Windows, 16 GB RAM, CPU-only Ollama (qwen3:4b-instruct, nomic-embed-text)
 - `npm test` 163/163 (16 files); typecheck and lint clean in both apps.
 - `scripts/smoke.mjs` 50/50.
 - `scripts/ui-flow.mjs`: all student-page checks pass after updating two selectors for the new Write and Vocabulary tabs. The run was cut short in the admin part by a low-memory stop on the dev machine.

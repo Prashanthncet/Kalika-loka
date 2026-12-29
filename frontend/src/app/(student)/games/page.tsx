@@ -177,7 +177,7 @@ export default function Page() {
   const hub = useApi<Hub>("/games");
   return (
     <>
-      <title>Games · Kalika Loka</title>
+      <title>Games · Akshara Loka</title>
       <PageHeader
         eyebrow="Play to practise"
         title="Five-minute games,"

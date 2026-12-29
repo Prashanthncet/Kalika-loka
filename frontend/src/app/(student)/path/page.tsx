@@ -1,26 +1,46 @@
 "use client";
 import Link from "next/link";
-import { useState } from "react";
-import { motion } from "motion/react";
+import { useEffect, useState } from "react";
+import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
-import Grid from "@mui/material/Grid";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import ArrowForwardRounded from "@mui/icons-material/ArrowForwardRounded";
-import { Reveal } from "@/components/motion";
-import { ErrorRetry, Eyebrow, LoadingBlock, PageHeader, Panel, Tag, Title } from "@/components/ui";
+import { Confetti } from "@/components/motion";
+import { ErrorRetry, LoadingBlock, PageHeader, Panel } from "@/components/ui";
 import CalendarPanel from "@/components/path/CalendarPanel";
 import CefrCard from "@/components/path/CefrCard";
-import MasteryMap from "@/components/path/MasteryMap";
 import PlanSection, { PlanBuilder } from "@/components/path/PlanSection";
+import { GameStrip, More, NextUp, QuestTrail } from "@/components/path/Quest";
 import { CEFR_INFO, type Overview } from "@/components/path/cefr";
 import { api, label, useApi } from "@/lib/client";
+
+const SEEN_KEY = "kl_path_conquered"; // topics conquered at the last visit, to celebrate new ones
 
 export default function Page() {
   const { data, error, loading, reload, setData } = useApi<Overview>("/path");
   const [building, setBuilding] = useState(false);
   const [applying, setApplying] = useState(false);
+  const [fire, setFire] = useState(0);
+  const [newWins, setNewWins] = useState(0);
+  const mastered = data?.map.mastered;
+
+  useEffect(() => {
+    if (mastered === undefined) return;
+    try {
+      const raw = localStorage.getItem(SEEN_KEY);
+      const before = raw === null ? mastered : Number(raw);
+      localStorage.setItem(SEEN_KEY, String(mastered));
+      if (mastered > before) {
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- celebrate once, after the data arrives
+        setNewWins(mastered - before);
+        setFire((f) => f + 1);
+      }
+    } catch {
+      /* private mode: no celebration memory */
+    }
+  }, [mastered]);
 
   async function applyLevel() {
     if (!data?.placement) return;
@@ -35,135 +55,99 @@ export default function Page() {
   }
 
   const kannada = data?.user.supportLanguage === "kn";
-  const showBuilder = data && (!data.plan || building);
   const basis = data?.placement ? `your level test (${data.placement.result.cefr})` : `your profile level (${label(data?.user.level ?? "beginner")})`;
+  const nodes = data?.map.nodes ?? [];
+  const hereIdx = nodes.findIndex((n) => n.here);
+  const here = hereIdx >= 0 && nodes[hereIdx].state !== "mastered" ? nodes[hereIdx] : null;
+  const next = here ? (nodes.slice(hereIdx + 1).find((n) => n.state !== "mastered") ?? null) : null;
 
   return (
-    <>
-      <title>My path · Kalika Loka</title>
-      <PageHeader eyebrow="My path" title="Your" accent="path" subtitle="Find your level, follow a plan made for your goal, and watch the map fill in as you master each topic." />
+    <Box sx={{ maxWidth: 760, mx: "auto" }}>
+      <title>My path · Akshara Loka</title>
+      <Confetti fire={fire} />
+      <PageHeader eyebrow="My path" title="Your" accent="quest" subtitle="Conquer one step and the next one opens." />
       {loading && !data && <LoadingBlock rows={3} />}
       {error && <ErrorRetry error={error} onRetry={reload} />}
       {data && (
-        <Stack spacing={{ xs: 2.5, md: 3 }}>
-          {!data.placement && (
-            <Reveal>
-              <Panel tone="espresso" pad={4.5} sx={{ minHeight: { md: 300 } }}>
-                <Box aria-hidden sx={{ position: "absolute", right: { xs: -90, md: 40 }, top: { xs: -70, md: "50%" }, transform: { md: "translateY(-50%)" }, width: { xs: 220, md: 260 }, height: { xs: 220, md: 260 } }}>
-                  {[0, 1, 2].map((i) => (
-                    <Box key={i} component={motion.div} animate={{ scale: [1, 1.06, 1], opacity: [0.35, 0.6, 0.35] }} transition={{ duration: 4, repeat: Infinity, delay: i * 0.8 }} sx={{ position: "absolute", inset: i * 34, borderRadius: "50%", border: "1px solid rgba(226,147,88,.45)" }} />
-                  ))}
-                  <Typography className="serif" sx={{ position: "absolute", inset: 0, display: { xs: "none", md: "grid" }, placeItems: "center", fontSize: 64, color: "#e29358 !important" }}>
-                    A1–C1
-                  </Typography>
-                </Box>
-                <Stack spacing={2} sx={{ position: "relative", maxWidth: 560 }}>
-                  <Eyebrow color="#e29358">12-minute level test</Eyebrow>
-                  <Title variant="h2" component="h2" accent="really are." sx={{ color: "#f4eee4" }}>
-                    Find out where you
-                  </Title>
-                  <Typography sx={{ fontSize: 16, lineHeight: 1.6, opacity: 0.85 }}>
-                    About 16–20 questions on grammar, vocabulary, reading and listening. They get easier or harder as you answer, and no AI is needed. You get a CEFR level and a plan built around it.
-                  </Typography>
-                  <Stack direction={{ xs: "column", sm: "row" }} spacing={1.25} sx={{ pt: 1 }}>
-                    <Button component={Link} href="/path/placement" variant="contained" size="large" endIcon={<ArrowForwardRounded />} sx={{ minHeight: 52 }}>
-                      {data.activeTest ? "Continue the test" : "Take the level test"}
-                    </Button>
-                    {data.activeTest && (
-                      <Typography sx={{ alignSelf: { sm: "center" }, fontSize: 14, opacity: 0.7 }}>{data.activeTest.answered} answered so far</Typography>
-                    )}
-                  </Stack>
-                </Stack>
+        <Stack spacing={{ xs: 2, md: 2.5 }}>
+          {newWins > 0 && (
+            <Alert severity="success" onClose={() => setNewWins(0)} sx={{ borderRadius: "16px", fontWeight: 700 }}>
+              You conquered {newWins === 1 ? "a new topic" : `${newWins} new topics`}! Keep the run going.
+            </Alert>
+          )}
+          {here ? (
+            <NextUp node={here} next={next} />
+          ) : (
+            nodes.length > 0 && (
+              <Panel tone="accent" pad={3.5}>
+                <Typography component="h2" sx={{ fontSize: 26, fontWeight: 850 }}>
+                  You conquered every step!
+                </Typography>
+                <Typography sx={{ mt: 1 }}>Revise any topic below, or take on a daily mission to stay sharp.</Typography>
+                <Button component={Link} href="/mission" variant="contained" sx={{ mt: 2, minHeight: 48, borderRadius: 999 }}>
+                  Daily mission
+                </Button>
               </Panel>
-            </Reveal>
+            )
+          )}
+          <GameStrip game={data.game} mastered={data.map.mastered} total={data.map.total} />
+
+          {!data.placement && (
+            <Panel tone="accent" pad={2.5}>
+              <Stack direction={{ xs: "column", sm: "row" }} spacing={2} sx={{ alignItems: { sm: "center" }, justifyContent: "space-between" }}>
+                <Box sx={{ minWidth: 0 }}>
+                  <Typography component="h2" sx={{ fontSize: 19, fontWeight: 850 }}>
+                    Unlock your real level
+                  </Typography>
+                  <Typography sx={{ fontSize: 14.5 }}>A 12-minute challenge. {data.activeTest ? `${data.activeTest.answered} answered so far.` : "Find out if you are A1 or already higher."}</Typography>
+                </Box>
+                <Button component={Link} href="/path/placement" variant="contained" endIcon={<ArrowForwardRounded />} sx={{ flexShrink: 0, minHeight: 48, borderRadius: 999 }}>
+                  {data.activeTest ? "Continue" : "Take the challenge"}
+                </Button>
+              </Stack>
+            </Panel>
           )}
 
-          <Grid container spacing={{ xs: 2.5, md: 3 }}>
-            {data.placement && (
-              <Grid size={{ xs: 12, md: 5 }}>
-                <Reveal index={1}>
-                  <CefrCard result={data.placement.result} at={data.placement.at} kannada={kannada} profileLevel={data.user.level} onApplyLevel={applyLevel} applying={applying} />
-                </Reveal>
-              </Grid>
-            )}
-            <Grid size={{ xs: 12, md: data.placement ? 7 : 12 }}>
-              <Reveal index={2}>
-                {showBuilder ? (
-                  <PlanBuilder
-                    initialGoal={data.plan?.goal ?? data.user.goal}
-                    initialMinutes={data.plan?.dailyMinutes ?? data.user.dailyTargetMinutes}
-                    basis={basis}
-                    onBuilt={() => {
-                      setBuilding(false);
-                      void reload();
-                    }}
-                    onCancel={data.plan ? () => setBuilding(false) : undefined}
-                  />
-                ) : (
-                  data.plan && (
-                    <PlanSection
-                      key={`${data.plan.startDate}-${data.plan.weeks}-${data.plan.goal}`}
-                      plan={data.plan}
-                      kannada={kannada}
-                      onRebuild={() => setBuilding(true)}
-                      onChange={(doneTaskIds, note) => setData((d) => (d && d.plan ? { ...d, plan: { ...d.plan, doneTaskIds, note: note ?? d.plan.note } } : d))}
-                    />
-                  )
-                )}
-              </Reveal>
-            </Grid>
-          </Grid>
+          {nodes.length ? (
+            <QuestTrail nodes={nodes} />
+          ) : (
+            <Typography className="serif" color="text.secondary" sx={{ fontSize: 20, py: 4, textAlign: "center" }}>
+              No lessons are published yet.
+            </Typography>
+          )}
 
-          <Grid container spacing={{ xs: 2.5, md: 3 }} sx={{ alignItems: "flex-start" }}>
-            <Grid size={{ xs: 12, md: 8 }}>
-              <Reveal index={3}>
-                <Panel pad={3.5}>
-                  <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5} sx={{ justifyContent: "space-between", alignItems: { sm: "flex-end" }, mb: 2 }}>
-                    <Box>
-                      <Eyebrow>Mastery map</Eyebrow>
-                      <Title variant="h3" accent="one topic at a time" sx={{ mt: 0.5 }}>
-                        Your road,
-                      </Title>
-                    </Box>
-                    <Typography sx={{ fontSize: 14, color: "text.secondary", whiteSpace: "nowrap" }}>
-                      <b>{data.map.mastered}</b> of {data.map.total} mastered
-                    </Typography>
-                  </Stack>
-                  <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: "wrap", mb: 3 }}>
-                    <Tag tone="sage">✓ Mastered</Tag>
-                    <Tag tone="accent">In progress</Tag>
-                    <Tag>Ready</Tag>
-                    <Tag sx={{ borderStyle: "dashed", opacity: 0.7 }}>Later</Tag>
-                  </Stack>
-                  {data.map.nodes.length ? (
-                    <MasteryMap nodes={data.map.nodes} />
-                  ) : (
-                    <Typography className="serif" color="text.secondary" sx={{ fontSize: 20, py: 4, textAlign: "center" }}>
-                      No lessons are published yet.
-                    </Typography>
-                  )}
-                </Panel>
-              </Reveal>
-            </Grid>
-            <Grid size={{ xs: 12, md: 4 }}>
-              <Stack spacing={{ xs: 2.5, md: 3 }} sx={{ position: { md: "sticky" }, top: { md: 24 } }}>
-                <Reveal index={4}>
-                  <CalendarPanel minutes={data.plan?.dailyMinutes ?? data.user.dailyTargetMinutes} hasPlan={!!data.plan} />
-                </Reveal>
-                <Reveal index={5}>
-                  <Panel pad={3}>
-                    <Eyebrow>How the map works</Eyebrow>
-                    <Typography sx={{ mt: 1, fontSize: 14, color: "text.secondary", lineHeight: 1.6 }}>
-                      A topic is <b>mastered</b> when you get 4 of your last 5 answers right in its lesson. Topics above your level ({label(data.user.level)}) open as you grow
-                      {data.placement ? `; your test suggests ${CEFR_INFO[data.placement.result.cefr].name.toLowerCase()} (${data.placement.result.cefr})` : ""}. You can still open any lesson.
-                    </Typography>
-                  </Panel>
-                </Reveal>
-              </Stack>
-            </Grid>
-          </Grid>
+          {data.placement && (
+            <More title={`Your level: ${data.placement.result.cefr} · ${CEFR_INFO[data.placement.result.cefr].name}`} hint="Skill by skill, and retake the challenge">
+              <CefrCard result={data.placement.result} at={data.placement.at} kannada={kannada} profileLevel={data.user.level} onApplyLevel={applyLevel} applying={applying} />
+            </More>
+          )}
+          <More title="Study plan and reminders" hint={data.plan ? `Week ${data.plan.currentWeek} of ${data.plan.weeks}` : "Optional: a week-by-week plan for your goal"}>
+            <Stack spacing={2}>
+              {!data.plan || building ? (
+                <PlanBuilder
+                  initialGoal={data.plan?.goal ?? data.user.goal}
+                  initialMinutes={data.plan?.dailyMinutes ?? data.user.dailyTargetMinutes}
+                  basis={basis}
+                  onBuilt={() => {
+                    setBuilding(false);
+                    void reload();
+                  }}
+                  onCancel={data.plan ? () => setBuilding(false) : undefined}
+                />
+              ) : (
+                <PlanSection
+                  key={`${data.plan.startDate}-${data.plan.weeks}-${data.plan.goal}`}
+                  plan={data.plan}
+                  kannada={kannada}
+                  onRebuild={() => setBuilding(true)}
+                  onChange={(doneTaskIds, note) => setData((d) => (d && d.plan ? { ...d, plan: { ...d.plan, doneTaskIds, note: note ?? d.plan.note } } : d))}
+                />
+              )}
+              <CalendarPanel minutes={data.plan?.dailyMinutes ?? data.user.dailyTargetMinutes} hasPlan={!!data.plan} />
+            </Stack>
+          </More>
         </Stack>
       )}
-    </>
+    </Box>
   );
 }

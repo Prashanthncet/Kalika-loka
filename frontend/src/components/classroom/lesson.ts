@@ -123,7 +123,7 @@ export function exportFileName(title: string) {
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "")
     .slice(0, 50);
-  return `kalika-loka-${slug || "lesson"}.html`;
+  return `akshara-loka-${slug || "lesson"}.html`;
 }
 
 /**
@@ -143,13 +143,13 @@ export function buildLessonHtml(lesson: Pick<Lesson, "title" | "topic" | "level"
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${escapeHtml(lesson.title)} · Kalika Loka classroom</title>
+<title>${escapeHtml(lesson.title)} · Akshara Loka classroom</title>
 <style>${EXPORT_CSS}</style>
 </head>
 <body>
-<header class="top"><p class="eyebrow">Kalika Loka · offline lesson · ${escapeHtml(lesson.level)}</p><h1>${escapeHtml(lesson.title)}</h1><p class="sub">Topic: ${escapeHtml(lesson.topic)} · ${scenes.length} scene${scenes.length === 1 ? "" : "s"} · saved ${escapeHtml(date)}</p></header>
+<header class="top"><p class="eyebrow">Akshara Loka · offline lesson · ${escapeHtml(lesson.level)}</p><h1>${escapeHtml(lesson.title)}</h1><p class="sub">Topic: ${escapeHtml(lesson.topic)} · ${scenes.length} scene${scenes.length === 1 ? "" : "s"} · saved ${escapeHtml(date)}</p></header>
 <main id="app"><noscript><p>Turn on JavaScript to use this lesson.</p></noscript></main>
-<footer class="foot">Made with Kalika Loka on your own computer. Narration uses your browser's voices; quiz answers are checked in this page.</footer>
+<footer class="foot">Made with Akshara Loka on your own computer. Narration uses your browser's voices; quiz answers are checked in this page.</footer>
 <script id="lesson-data" type="application/json">${scriptJson(data)}</script>
 <script>${EXPORT_JS}</script>
 </body>

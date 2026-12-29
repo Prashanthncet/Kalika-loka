@@ -1,7 +1,7 @@
 "use client";
 import { createContext, useContext, useId } from "react";
 
-/* ───────────────────────── Kalika Loka art kit ─────────────────────────
+/* ───────────────────────── Akshara Loka art kit ─────────────────────────
  * Flat, editorial illustrations drawn from simple shapes. Every colour is a CSS custom property
  * (`--ka-*`) that maps onto the MUI palette variables, so the art follows light and dark mode.
  * A `data-tone` on the root re-maps the tokens for dark espresso tiles or accent tiles.

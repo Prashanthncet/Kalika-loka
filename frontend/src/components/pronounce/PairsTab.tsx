@@ -153,7 +153,7 @@ export default function PairsTab({ groups, pairs, audioConsent }: { groups: Pair
                 <PlayButton text={word(target)} size={64} label={`Hear “${word(target)}”`} />
                 <PlayButton text={word(other(target))} size={52} label={`Hear “${word(other(target))}”`} />
               </Stack>
-              <Recorder audioConsent={audioConsent} onTranscript={said} />
+              <Recorder audioConsent={audioConsent} label="Say the word" onTranscript={said} />
               {error && <ErrorRetry error={error} />}
               {heard && (
                 <Box role="status" sx={{ p: 2, borderRadius: "16px", bgcolor: heard.which === target ? "sage.soft" : "surfaceContainer" }}>

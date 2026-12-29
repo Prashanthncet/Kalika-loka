@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildIcs, escapeText, fold, nextSessions } from "./ics";
-import { buildMap } from "./map";
+import { answersToMaster, buildMap } from "./map";
 import { buildPlan, currentWeek, lessonQueue, tasksPerDay, weakestSkills, type PlanLesson } from "./plan";
 
 const L = (slug: string, level: string, topic = "Grammar", mastered = false): PlanLesson => ({ slug, title: slug, level, topic, mastered });
@@ -62,6 +62,16 @@ describe("helpers", () => {
   });
 });
 
+describe("answersToMaster", () => {
+  it("counts the correct answers still needed (4 of the last 5)", () => {
+    expect(answersToMaster([])).toBe(5);
+    expect(answersToMaster([true, true, true, true])).toBe(1);
+    expect(answersToMaster([true, true, true, false])).toBe(1);
+    expect(answersToMaster([false, false, false, false, false])).toBe(4);
+    expect(answersToMaster([true, true, false, false, true])).toBe(3);
+  });
+});
+
 describe("buildMap", () => {
   const ml = [
     { slug: "a", title: "A", level: "beginner", topic: "G", answered: 5, correct: 5, mastered: true },
@@ -96,7 +106,7 @@ describe("ics", () => {
     expect(starts[0].toISOString()).toBe("2026-12-08T13:30:00.000Z");
     const late = nextSessions("07:00", -330, 7, now); // 7 am IST today already passed
     expect(late[0].toISOString()).toBe("2026-12-09T01:30:00.000Z");
-    const ics = buildIcs(starts.map((s, i) => ({ uid: `u${i}@kalika`, start: s, minutes: 15, summary: "Study, English" })), now);
+    const ics = buildIcs(starts.map((s, i) => ({ uid: `u${i}@akshara`, start: s, minutes: 15, summary: "Study, English" })), now);
     expect(ics.startsWith("BEGIN:VCALENDAR\r\n")).toBe(true);
     expect(ics.endsWith("END:VCALENDAR\r\n")).toBe(true);
     expect(ics.match(/BEGIN:VEVENT/g)).toHaveLength(7);

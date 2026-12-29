@@ -34,9 +34,13 @@ export function splitScripts(text: string): { text: string; lang: ScriptLang }[]
 }
 
 /** A teacher reply as narration lines: English lines use the English voice, native lines a native voice if there is one. */
+/** The model sometimes slips a letter of another script (e.g. Korean) into Kannada or Telugu; drop anything we never teach in. */
+export const stripForeign = (s: string) => s.replace(/[\p{Script=Hangul}\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}\p{Script=Arabic}\p{Script=Cyrillic}\p{Script=Tamil}\p{Script=Malayalam}\p{Script=Bengali}\p{Script=Gujarati}\p{Script=Gurmukhi}\p{Script=Oriya}\p{Script=Sinhala}]+/gu, "");
+
 export function replyLines(text: string, speaker: Speaker = "teacher"): Line[] {
-  const parts = splitScripts(text);
-  return (parts.length ? parts : [{ text, lang: "en" as ScriptLang }]).map((p) => ({ speaker, text: p.text, lang: p.lang }));
+  const clean = stripForeign(text);
+  const parts = splitScripts(clean);
+  return (parts.length ? parts : [{ text: clean, lang: "en" as ScriptLang }]).map((p) => ({ speaker, text: p.text, lang: p.lang }));
 }
 
 /** True when the browser has a speech voice for this language. */

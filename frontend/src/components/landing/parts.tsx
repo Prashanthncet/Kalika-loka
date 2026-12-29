@@ -140,7 +140,7 @@ export function Conversation({ compact }: { compact?: boolean }) {
   return (
     <div ref={ref} className={cx(s.phone, compact && s.phoneCompact)} role="img" aria-label="Example: the learner says 'Yesterday I go to Mysuru', the tutor gently corrects it to 'went' with a Kannada hint, then keeps the conversation going.">
       <div className={s.phoneTop}>
-        <Avatar l="K" c="#b45f2b" />
+        <Avatar l="A" c="#b45f2b" />
         <div>
           <div className={s.phoneName}>Ms. Kavya</div>
           <div className={s.phoneSub}>Your English tutor · on this computer</div>
@@ -328,7 +328,7 @@ type Msg = { id: number; me: boolean; text: string; time: string };
 const clock = () => new Date().toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" });
 
 export function FaqChat({ compact }: { compact?: boolean }) {
-  const [msgs, setMsgs] = useState<Msg[]>([{ id: 0, me: false, text: "Namaskara! 👋 I'm Kavya from Kalika Loka. Tap a question below and I'll answer.", time: "" }]);
+  const [msgs, setMsgs] = useState<Msg[]>([{ id: 0, me: false, text: "Namaskara! 👋 I'm Kavya from Akshara Loka. Tap a question below and I'll answer.", time: "" }]);
   const [typing, setTyping] = useState(false);
   const [asked, setAsked] = useState<number[]>([]);
   const body = useRef<HTMLDivElement>(null);
@@ -359,7 +359,7 @@ export function FaqChat({ compact }: { compact?: boolean }) {
       <div className={s.waHead}>
         <Avatar l="K" c="#b45f2b" size={40} />
         <div>
-          <b>Kavya · Kalika Loka</b>
+          <b>Kavya · Akshara Loka</b>
           <small>{typing ? "typing…" : "online"}</small>
         </div>
       </div>

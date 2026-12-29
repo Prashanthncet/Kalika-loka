@@ -83,7 +83,7 @@ export default function Page() {
 
   return (
     <>
-      <title>Home · Kalika Loka</title>
+      <title>Home · Akshara Loka</title>
       {loading && <LoadingBlock />}
       {error && <ErrorRetry error={error} onRetry={reload} />}
       {data && phone && <PhoneHome data={data} first={first} part={part} today={today} kn={kn} extras={extras} />}

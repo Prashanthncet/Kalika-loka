@@ -30,7 +30,10 @@ import { Caption, DiscussionBoard, Person, QuizBoard, SlideCard, STAGE_ACCENT, S
 import { canSpeak, onVoicesReady, speakLine } from "./voice";
 import MicAsk from "./MicAsk";
 import NativeLine from "./NativeLine";
-import { replyLines, scriptOf, toNative } from "./native";
+import { NATIVE_NAME, replyLines, scriptOf, toNative, type Native } from "./native";
+import { warmNative } from "./nativeVoice";
+import ExplainBar from "./ExplainBar";
+import VoiceDialog from "./VoiceDialog";
 import RaiseHand from "./RaiseHand";
 
 type Me = { name: string; guest: boolean; supportLanguage: "kn" | "te" | "hi" | "en"; audioConsent: boolean };
@@ -66,6 +69,9 @@ function Classroom({ lesson, me }: { lesson: Lesson; me: Me | null }) {
   const [answered, setAnswered] = useState<Record<number, string>>({});
   const [finished, setFinished] = useState(lesson.status === "finished");
   const [confetti, setConfetti] = useState(0);
+  const [voiceOpen, setVoiceOpen] = useState(false); // teacher's voice settings
+  const [voiceBusy, setVoiceBusy] = useState(false); // the natural voice is being prepared
+  const [explaining, setExplaining] = useState<Native | null>(null);
 
   /* ---------- lazy scene generation: current scene first, then one ahead ---------- */
   const gen = useStream<Scene>();
@@ -106,7 +112,7 @@ function Classroom({ lesson, me }: { lesson: Lesson; me: Me | null }) {
       return;
     }
     const ac = new AbortController();
-    void speakLine(line, { rate, muted, signal: ac.signal }).then(() => {
+    void speakLine(line, { rate, muted, signal: ac.signal, onLoading: setVoiceBusy }).then(() => {
       if (ac.signal.aborted) return;
       if (queue[0]) setQueue((q) => q.slice(1));
       else setLineIdx((i) => i + 1);
@@ -119,6 +125,7 @@ function Classroom({ lesson, me }: { lesson: Lesson; me: Me | null }) {
   }, []);
 
   const say = useCallback((lines: Line[]) => {
+    warmNative(lines);
     setQueue((q) => [...q, ...lines]);
     setPlaying(true);
   }, []);
@@ -170,13 +177,13 @@ function Classroom({ lesson, me }: { lesson: Lesson; me: Me | null }) {
   const ask = useStream<{ text: string }>();
   const [askMode, setAskMode] = useState<"ask" | "discuss" | null>(null);
   /** Returns true when the teacher answered. Kannada/Telugu text always asks for an answer in that language. */
-  async function sendAsk(mode: "ask" | "discuss", text: string, explainIn = false): Promise<boolean> {
+  async function sendAsk(mode: "ask" | "discuss", text: string, explainIn = false, language?: "kn" | "te"): Promise<boolean> {
     if (!text.trim()) return false;
     setPlaying(false);
     setAskMode(mode);
     if (mode === "discuss") setAnswered((a) => ({ ...a, [idx]: text.trim() }));
     const wantsNative = explainIn || ["kn", "te"].includes(scriptOf(text));
-    const d = await ask.start(`/classroom/lessons/${lesson.id}/ask`, { scene: idx, mode, text: text.trim(), ...(wantsNative ? { explainIn: true } : {}) });
+    const d = await ask.start(`/classroom/lessons/${lesson.id}/ask`, { scene: idx, mode, text: text.trim(), ...(wantsNative ? { explainIn: true } : {}), ...(wantsNative && language ? { language } : {}) });
     if (d?.text) {
       if (mode === "ask") setHandOpen(false);
       setStarted(true);
@@ -184,6 +191,15 @@ function Classroom({ lesson, me }: { lesson: Lesson; me: Me | null }) {
       return true;
     }
     return false;
+  }
+  /** "Explain in Kannada/Telugu": the teacher re-explains the current scene in that language, mixing in English words. */
+  async function explainScene(l: "kn" | "te") {
+    if (ask.streaming || !scene) return;
+    setExplaining(l);
+    setStarted(true);
+    setHandOpen(false);
+    await sendAsk("ask", `Please explain this part of the lesson again in ${NATIVE_NAME[l].english}, mixing in the simple English words students use.`, true, l);
+    setExplaining(null);
   }
   function raiseHand() {
     setPlaying(false);
@@ -215,7 +231,7 @@ function Classroom({ lesson, me }: { lesson: Lesson; me: Me | null }) {
 
   /* ---------- render ---------- */
   const speaking = playing && current ? current.speaker : null;
-  const thinking = ask.streaming;
+  const thinking = ask.streaming || voiceBusy;
   const captionWho = ask.streaming ? "teacher" : current?.speaker;
   const captionText = ask.streaming
     ? ask.text || "Ms. Kavya is thinking about your question…"
@@ -230,6 +246,7 @@ function Classroom({ lesson, me }: { lesson: Lesson; me: Me | null }) {
   return (
     <Box sx={{ pb: { xs: 2, md: 0 } }}>
       <Confetti fire={confetti} />
+      <VoiceDialog open={voiceOpen} onClose={() => setVoiceOpen(false)} lang={native} />
       {/* header */}
       <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5} sx={{ justifyContent: "space-between", alignItems: { sm: "flex-end" }, mb: { xs: 2, md: 3 } }}>
         <Box sx={{ minWidth: 0 }}>
@@ -286,7 +303,7 @@ function Classroom({ lesson, me }: { lesson: Lesson; me: Me | null }) {
           </Stack>
         </Stack>
 
-        <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "minmax(0,1fr) 168px" }, gap: { xs: 2, md: 3 }, alignItems: "start" }}>
+        <Box sx={{ display: "grid", gridTemplateColumns: { xs: "minmax(0,1fr)", md: "minmax(0,1fr) 168px" }, gap: { xs: 2, md: 3 }, alignItems: "start" }}>
           {/* board */}
           <Box sx={{ minWidth: 0, position: "relative" }}>
             {scene ? (
@@ -337,6 +354,12 @@ function Classroom({ lesson, me }: { lesson: Lesson; me: Me | null }) {
           {started && !ask.streaming && current && (current.lang ?? "en") === "en" && scriptOf(current.text) === "en" && (
             <NativeLine text={current.text} lang={native} onListen={() => setPlaying(false)} />
           )}
+          {voiceBusy && (
+            <Typography role="status" sx={{ fontSize: 13, color: STAGE_ACCENT, mt: 0.75, px: { xs: 0.5, md: 1 } }}>
+              Getting Ms. Kavya&apos;s voice ready…
+            </Typography>
+          )}
+          {scene && <ExplainBar native={native} busy={ask.streaming} active={explaining} onExplain={(l) => void explainScene(l)} onVoice={() => setVoiceOpen(true)} />}
           {noVoices && <Typography sx={{ fontSize: 12, color: STAGE_MUTED, mt: 0.5 }}>This browser has no speech voices, so captions move on by themselves.</Typography>}
         </Box>
       </Box>
@@ -397,9 +420,9 @@ function Classroom({ lesson, me }: { lesson: Lesson; me: Me | null }) {
         <IconButton aria-label={muted ? "Turn voice on" : "Mute voice"} onClick={() => setMuted((m) => !m)} sx={{ width: 44, height: 44 }}>
           {muted ? <VolumeOffRounded /> : <VolumeUpRounded />}
         </IconButton>
-        <Button variant={handOpen ? "contained" : "outlined"} startIcon={<PanToolOutlined />} onClick={raiseHand} sx={{ height: 44, px: { xs: 1.5, sm: 2.25 }, "& .MuiButton-startIcon": { mr: { xs: 0.5, sm: 1 } } }}>
+        <Button variant={handOpen ? "contained" : "outlined"} startIcon={<PanToolOutlined />} onClick={raiseHand} aria-label="Raise hand" sx={{ height: 44, minWidth: 44, px: { xs: 1.5, sm: 2.25 }, "& .MuiButton-startIcon": { mr: { xs: 0.5, sm: 1 } }, "@media (max-width:379.95px)": { px: 1, "& .MuiButton-startIcon": { m: 0 } } }}>
           <Box component="span" sx={{ display: { xs: "none", sm: "inline" } }}>Raise hand</Box>
-          <Box component="span" sx={{ display: { xs: "inline", sm: "none" } }}>Ask</Box>
+          <Box component="span" sx={{ display: { xs: "inline", sm: "none" }, "@media (max-width:379.95px)": { display: "none" } }}>Ask</Box>
         </Button>
       </Box>
       </Box>

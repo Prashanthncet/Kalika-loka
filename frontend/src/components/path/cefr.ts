@@ -8,7 +8,7 @@ export type ReviewRow = { id: string; prompt: string; skill: Skill; level: Cefr;
 
 export type PlanTask = { id: string; day: number; kind: string; title: string; detail: string; href: string; minutes: number };
 export type PlanWeek = { n: number; phase: string; focus: string; tasks: PlanTask[] };
-export type MapNode = { slug: string; title: string; level: string; topic: string; state: "locked" | "available" | "in_progress" | "mastered"; accuracy: number | null; here: boolean };
+export type MapNode = { slug: string; title: string; level: string; topic: string; state: "locked" | "available" | "in_progress" | "mastered"; accuracy: number | null; here: boolean; recent: boolean[]; toGo: number };
 
 export type Overview = {
   user: { level: string; goal: string; dailyTargetMinutes: number; supportLanguage: string };
@@ -16,6 +16,7 @@ export type Overview = {
   activeTest: { id: string; answered: number } | null;
   plan: { cefr: string; goal: string; weeks: number; dailyMinutes: number; startDate: string; currentWeek: number; plan: PlanWeek[]; doneTaskIds: string[]; note: { en: string; kn?: string } | null } | null;
   map: { nodes: MapNode[]; mastered: number; total: number };
+  game: { streak: number; xp: number; level: number; intoLevel: number; levelSize: number; toNext: number };
 };
 
 /** Plain-words meaning of each level for a college student, with a short Kannada line. */

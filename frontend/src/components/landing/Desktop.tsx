@@ -37,14 +37,14 @@ function Nav() {
   return (
     <header className={cx(s.nav, scrolled && s.navScrolled)}>
       <div className={cx(s.wrap, s.navInner)}>
-        <a href="#top" className={s.brand} aria-label="Kalika Loka, back to top">
-          <span className={s.brandTile}>K</span>
+        <a href="#top" className={s.brand} aria-label="Akshara Loka, back to top">
+          <span className={s.brandTile}>A</span>
           <span className={s.brandText}>
             <span className={s.brandName}>
-              Kalika <em>Loka</em>
+              Akshara <em>Loka</em>
             </span>
             <span className={s.brandKn} lang="kn">
-              ಕಲಿಕಾ ಲೋಕ
+              ಅಕ್ಷರ ಲೋಕ
             </span>
           </span>
         </a>
@@ -336,7 +336,7 @@ function Features() {
               <div className={s.shot}>
                 <AnimatePresence initial={false}>
                   <motion.div key={f.key} className={s.shotLayer} initial={{ opacity: 0, scale: 1.03 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.7, ease: EASE }}>
-                    <Image src={`/landing/${f.key}.png`} alt={`The ${f.title} screen in Kalika Loka`} width={1440} height={900} sizes="(max-width: 1240px) 60vw, 720px" />
+                    <Image src={`/landing/${f.key}.png`} alt={`The ${f.title} screen in Akshara Loka`} width={1440} height={900} sizes="(max-width: 1240px) 60vw, 720px" />
                   </motion.div>
                 </AnimatePresence>
               </div>
@@ -739,9 +739,9 @@ function Footer() {
         <div className={cx(s.wrap, s.footGrid)}>
           <div>
             <span className={s.brand}>
-              <span className={cx(s.brandTile, s.brandTileFoot)}>K</span>
+              <span className={cx(s.brandTile, s.brandTileFoot)}>A</span>
               <span className={s.brandName}>
-                Kalika <em>Loka</em>
+                Akshara <em>Loka</em>
               </span>
             </span>
             <p className={s.footAbout}>An offline, voice-first English tutor for Kannada-speaking college students. Free, private, and patient.</p>
@@ -764,11 +764,11 @@ function Footer() {
         </div>
         <div className={s.wrap}>
           <div className={s.footWord} aria-hidden>
-            Kalika <em lang="kn">ಲೋಕ</em>
+            Akshara <em lang="kn">ಲೋಕ</em>
           </div>
           <div className={s.footBar}>
             <p>
-              Built with care by <b>Jayanth</b> and <b>Prashanth</b> · a world of learning
+              Built with care by <b>Jayanth</b> and <b>Prashanth</b> · a world of letters
             </p>
             <a href="#top" className={s.footTop}>
               Back to top ↑

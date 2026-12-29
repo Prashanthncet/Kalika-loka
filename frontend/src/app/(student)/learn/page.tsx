@@ -25,7 +25,7 @@ export default function Page() {
   const mastered = data?.lessons.filter((l) => l.mastered).length ?? 0;
   return (
     <>
-      <title>Lessons · Kalika Loka</title>
+      <title>Lessons · Akshara Loka</title>
       <PageHeader
         eyebrow="Lessons"
         title="Grammar, step"

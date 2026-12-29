@@ -78,6 +78,8 @@ export function rateLimit(key: string, max: number, windowMs: number) {
   const now = Date.now();
   const h = hits.get(key);
   if (!h || h.reset < now) {
+    // every new visitor adds an entry: drop the expired ones now and then
+    if (hits.size >= 5000) for (const [k, v] of hits) if (v.reset < now) hits.delete(k);
     hits.set(key, { n: 1, reset: now + windowMs });
     return true;
   }

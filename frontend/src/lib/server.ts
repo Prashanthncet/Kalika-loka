@@ -1,5 +1,5 @@
 import "server-only";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 
@@ -15,6 +15,7 @@ export type Me = {
   dailyTargetMinutes: number;
   onboardingComplete: boolean;
   audioConsent: boolean;
+  joinedAt: string;
 };
 export type AdminMe = { id: string; name: string; email: string };
 
@@ -27,14 +28,17 @@ export class BackendDown extends Error {
 /** Server-side call to the backend (rewrites do not apply here): forward the cookie by hand. null = not signed in. */
 async function fetchAs<T>(path: string, cookie: string): Promise<T | null> {
   let res: Response | undefined;
-  // The API may still be starting (dev server, restart): retry connection failures briefly before giving up.
-  for (let attempt = 0; attempt < 4 && !res; attempt++) {
+  // The API may be starting or waking: retry briefly, then let the error screen do the longer waiting.
+  // The total is kept short because hosts cut off long page renders.
+  const deadline = Date.now() + 25_000;
+  for (let attempt = 0; attempt < 4 && !res && Date.now() < deadline; attempt++) {
     try {
-      res = await fetch(`${BACKEND}/api/v1${path}`, { headers: { cookie }, cache: "no-store", signal: AbortSignal.timeout(20000) });
+      const r = await fetch(`${BACKEND}/api/v1${path}`, { headers: { cookie }, cache: "no-store", signal: AbortSignal.timeout(Math.min(20_000, deadline - Date.now())) });
+      if (r.status !== 502 && r.status !== 503 && r.status !== 504) res = r;
     } catch {
-      if (attempt === 3) throw new BackendDown();
-      await new Promise((r) => setTimeout(r, 1000 * (attempt + 1)));
+      /* not reachable yet */
     }
+    if (!res && attempt < 3) await new Promise((r) => setTimeout(r, 1000 * (attempt + 1)));
   }
   if (!res) throw new BackendDown();
   if (res.status === 401) return null;
@@ -55,7 +59,11 @@ export const getAdmin = cache(async (): Promise<AdminMe | null> => {
 /** A missing/unknown learner (new browser, wiped database) simply gets a fresh guest session. */
 export async function requireUser() {
   const me = await getMe();
-  if (!me) redirect("/session/reset");
+  if (!me) {
+    // The proxy could not create a session: redirecting would only come straight back here.
+    if ((await headers()).get("x-backend-down")) throw new BackendDown();
+    redirect("/session/reset");
+  }
   return me;
 }
 

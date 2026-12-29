@@ -17,6 +17,8 @@ const schema = z.object({
   LLM_FALLBACK_MODEL: z.string().default(""),
   /** Gemini model that transcribes + identifies the language of spoken audio (falls back to LLM_MODEL, then LLM_FALLBACK_MODEL). */
   STT_MODEL: z.string().default("gemini-3.1-flash-lite"),
+  // Natural Kannada/Telugu/Hindi voices (Gemini text-to-speech); the next models are tried when one is busy.
+  TTS_MODEL: z.string().default("gemini-3.8-flash-tts"),
   OLLAMA_URL: z.string().default("http://127.0.0.1:11434"),
   OLLAMA_MODEL: z.string().default("qwen3:4b-instruct"),
   // Hybrid Qwen3 tags (qwen3:4b, qwen3:8b) think before answering; set true to send think:false (Ollama API docs). Not needed for *-instruct tags.

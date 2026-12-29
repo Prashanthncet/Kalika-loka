@@ -65,7 +65,7 @@ export default function Page() {
 
   return (
     <>
-      <title>Library · Kalika Loka</title>
+      <title>Library · Akshara Loka</title>
       <PageHeader
         eyebrow="Library"
         title="Your own study"

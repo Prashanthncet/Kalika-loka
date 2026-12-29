@@ -33,7 +33,7 @@ export default function CalendarPanel({ minutes, hasPlan }: { minutes: number; h
           onClick={() => {
             const a = document.createElement("a");
             a.href = href();
-            a.download = "kalika-loka-study.ics";
+            a.download = "akshara-loka-study.ics";
             document.body.appendChild(a);
             a.click();
             a.remove();

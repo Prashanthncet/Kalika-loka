@@ -35,8 +35,8 @@ export const navGroups: NavGroup[] = [
     title: "Today",
     items: [
       { label: "Home", href: "/dashboard", icon: CottageOutlined, iconActive: Cottage, mobile: true, hint: "Your plan for today" },
-      { label: "Daily mission", href: "/mission", icon: TaskAltOutlined, iconActive: TaskAlt, hint: "10 minutes of speaking every day" },
-      { label: "My path", href: "/path", icon: RouteOutlined, iconActive: Route, mobile: true, hint: "Level test, study plan and mastery map" },
+      { label: "Daily mission", href: "/mission", icon: TaskAltOutlined, iconActive: TaskAlt, hint: "Easy to advanced practice, one step at a time" },
+      { label: "My path", href: "/path", icon: RouteOutlined, iconActive: Route, mobile: true, hint: "Your next step and your trophies" },
     ],
   },
   {
@@ -70,7 +70,7 @@ export const navGroups: NavGroup[] = [
     title: "You",
     items: [
       { label: "Progress", href: "/progress", icon: InsightsOutlined, hint: "Skills, streaks and reports" },
-      { label: "Profile", href: "/profile", icon: PersonOutlined, hint: "Level, goal, tutor memory, data" },
+      { label: "Profile", href: "/profile", icon: PersonOutlined, hint: "Your learner card, recap and settings" },
     ],
   },
 ];

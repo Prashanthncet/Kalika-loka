@@ -19,6 +19,7 @@ import VoicePicker from "./VoicePicker";
 import { mobileNav, nav, navGroups, parentOf, sectionFor, type NavItem } from "./nav";
 import NavBar, { NAV_BAR_HEIGHT } from "./mobile/NavBar";
 import MoreSheet from "./mobile/MoreSheet";
+import WakingNotice from "./WakingNotice";
 
 const RAIL = 264;
 
@@ -28,10 +29,10 @@ function isActive(path: string, href: string, all: NavItem[]) {
   return path.startsWith(href + "/") && !all.some((n) => n.href.length > href.length && path.startsWith(n.href));
 }
 
-/** Wordmark: "Kalika Loka" with the Kannada name underneath. */
+/** Wordmark: "Akshara Loka" with the Kannada name underneath. */
 export function Wordmark({ compact = false }: { compact?: boolean }) {
   return (
-    <Box component={Link} href="/dashboard" aria-label="Kalika Loka home" sx={{ textDecoration: "none", color: "text.primary", display: "flex", alignItems: "center", gap: 1.25 }}>
+    <Box component={Link} href="/dashboard" aria-label="Akshara Loka home" sx={{ textDecoration: "none", color: "text.primary", display: "flex", alignItems: "center", gap: 1.25 }}>
       <Box
         aria-hidden
         sx={{
@@ -46,16 +47,16 @@ export function Wordmark({ compact = false }: { compact?: boolean }) {
         }}
       >
         <Box component="span" className="serif" sx={{ fontSize: 21, lineHeight: 1, mt: "1px" }}>
-          K
+          A
         </Box>
       </Box>
       <Box sx={{ lineHeight: 1 }}>
         <Typography sx={{ fontWeight: 800, letterSpacing: "-0.04em", fontSize: 18, lineHeight: 1 }}>
-          Kalika<Box component="span" className="serif" sx={{ color: "primary.main", fontSize: 20, ml: 0.4 }}>Loka</Box>
+          Akshara<Box component="span" className="serif" sx={{ color: "primary.main", fontSize: 20, ml: 0.4 }}>Loka</Box>
         </Typography>
         {!compact && (
           <Typography lang="kn" className="kn" sx={{ fontSize: 11.5, color: "text.secondary", mt: 0.4, letterSpacing: "0.02em" }}>
-            ಕಲಿಕಾ ಲೋಕ · world of learning
+            ಅಕ್ಷರ ಲೋಕ · world of letters
           </Typography>
         )}
       </Box>
@@ -131,7 +132,7 @@ export default function AppShell({ user, children }: { user: { name: string; gue
   // phones: home shows the wordmark, inner pages a back arrow to the logical parent + the section title
   const home = path === "/dashboard";
   const section = sectionFor(path);
-  const phoneTitle = section?.label ?? (path.startsWith("/onboarding") ? "Welcome" : "Kalika Loka");
+  const phoneTitle = section?.label ?? (path.startsWith("/onboarding") ? "Welcome" : "Akshara Loka");
   const barItems = mobileNav.map((n) => ({ key: n.href, label: n.label, icon: n.icon, iconActive: n.iconActive, href: n.href, active: isActive(path, n.href, nav) }));
   const onBar = barItems.some((b) => b.active);
   const [scrolled, setScrolled] = useState(false);
@@ -289,6 +290,7 @@ export default function AppShell({ user, children }: { user: { name: string; gue
 
       {/* Material 3 navigation bar + "More" bottom sheet: phones and portrait tablets */}
       <NavBar items={barItems} moreActive={!onBar} moreOpen={more} onMore={() => setMore(true)} />
+      <WakingNotice />
       <MoreSheet open={more} onOpen={() => setMore(true)} onClose={() => setMore(false)} path={path} />
     </Box>
   );

@@ -5,26 +5,22 @@ import Avatar from "@mui/material/Avatar";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Collapse from "@mui/material/Collapse";
-import IconButton from "@mui/material/IconButton";
 import Stack from "@mui/material/Stack";
 import Switch from "@mui/material/Switch";
 import Typography from "@mui/material/Typography";
 import ArrowBackRounded from "@mui/icons-material/ArrowBackRounded";
-import ArrowUpwardRounded from "@mui/icons-material/ArrowUpwardRounded";
 import CheckCircleRounded from "@mui/icons-material/CheckCircleRounded";
 import FlagOutlined from "@mui/icons-material/FlagOutlined";
-import KeyboardOutlined from "@mui/icons-material/KeyboardOutlined";
 import LightbulbOutlined from "@mui/icons-material/LightbulbOutlined";
-import MicRounded from "@mui/icons-material/MicRounded";
 import SkipNextRounded from "@mui/icons-material/SkipNextRounded";
-import StopRounded from "@mui/icons-material/StopRounded";
 import TranslateRounded from "@mui/icons-material/TranslateRounded";
-import ListenButton, { speak, stopSpeaking, waitUntilSilent } from "@/components/ListenButton";
-import MicConsent from "@/components/talk/MicConsent";
+import ListenButton, { stopSpeaking } from "@/components/ListenButton";
+import LiveDock from "@/components/live/LiveDock";
+import { useLiveVoice, useReplyVoice, type LiveVoice } from "@/components/live/useLiveVoice";
 import { ErrorRetry, LoadingBlock, Tag, Thinking } from "@/components/ui";
 import { api, ApiError, label } from "@/lib/client";
 import { useStream } from "@/lib/stream";
-import { useVoiceTurn, type VoiceLang } from "@/lib/voice";
+import type { VoiceLang } from "@/lib/voice";
 import ReportCard from "./ReportCard";
 import { categoryLabel, personaRole, type Report, type SessionScenario } from "./types";
 
@@ -235,7 +231,6 @@ export default function SpeakSession({ scenarioId, audioConsent, supportLanguage
   const [turns, setTurns] = useState<UiTurn[]>([]);
   const [pending, setPending] = useState<{ target: string; attempts: number } | null>(null);
   const [text, setText] = useState("");
-  const [typing, setTyping] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
   const [report, setReport] = useState<Report | null>(null);
   const [ending, setEnding] = useState(false);
@@ -243,19 +238,10 @@ export default function SpeakSession({ scenarioId, audioConsent, supportLanguage
   const [lang, setLang] = useState<Lang>(supportLanguage === "te" ? "te" : "kn");
   const [auto, setAuto] = useState(false);
   const [consent, setConsent] = useState(audioConsent);
-  const [askConsent, setAskConsent] = useState(false);
-  const [handsFree, setHandsFree] = useState(false);
-  const [readAloud, setReadAloud] = useState(true);
-  const [paused, setPaused] = useState(false);
-  const hf = useRef(false); // hands-free loop on
-  const loop = useRef(0); // bumped to cancel any in-flight loop step
-  const fails = useRef(0);
-  const gotFinal = useRef(false);
-  const pausedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const readRef = useRef(true);
+  const reply = useReplyVoice(READ_KEY);
+  const sayAloud = reply.say;
+  const lvRef = useRef<LiveVoice | null>(null);
   const sendRef = useRef<(raw: string, skip?: boolean, spoken?: VoiceLang) => Promise<void>>(async () => {});
-  const listenRef = useRef<(replyText?: string) => Promise<void>>(async () => {});
-  const stopHfRef = useRef<(msg?: boolean) => void>(() => {});
   const stream = useStream<TurnReply>();
   const end = useRef<HTMLDivElement>(null);
   const started = useRef(-1);
@@ -265,9 +251,6 @@ export default function SpeakSession({ scenarioId, audioConsent, supportLanguage
     // eslint-disable-next-line react-hooks/set-state-in-effect -- saved preferences, read once
     if (l === "kn" || l === "te") setLang(l);
     setAuto(localStorage.getItem(AUTO_KEY) === "on");
-    const ra = localStorage.getItem(READ_KEY) !== "off";
-    setReadAloud(ra);
-    readRef.current = ra;
   }, []);
 
   useEffect(() => {
@@ -304,7 +287,7 @@ export default function SpeakSession({ scenarioId, audioConsent, supportLanguage
           setTurns((t) => t.slice(0, -1));
           setText(msg);
         }
-        stopHfRef.current();
+        lvRef.current?.endLive();
         return;
       }
       setTurns((t) => {
@@ -322,130 +305,31 @@ export default function SpeakSession({ scenarioId, audioConsent, supportLanguage
         return copy;
       });
       setPending(r.retry && r.target ? { target: r.target, attempts: r.attempts ?? 0 } : null);
-      if (hf.current) void listenRef.current(r.retry ? undefined : r.reply);
+      if (!r.retry && r.reply) void sayAloud(r.reply, !!lvRef.current?.liveRef.current);
     },
-    [sid, stream, lang],
+    [sid, stream, lang, sayAloud],
   );
   useEffect(() => {
     sendRef.current = send;
   }, [send]);
 
-  const sr = useVoiceTurn({
-    onFinal: (t, info) => {
-      gotFinal.current = true;
-      fails.current = 0;
-      void sendRef.current(t, false, info.language);
-    },
-    onIdle: () => stopHfRef.current(true),
-    idleMs: 20000,
-    silenceMs: 1400,
+  const lv = useLiveVoice({
+    reply,
+    busy: stream.streaming || ending,
+    consented: consent,
+    onConsented: () => setConsent(true),
+    // Live on a fresh scene: the partner speaks first.
+    greeting: turns.length === 1 && turns[0].role === "assistant" ? turns[0].text : null,
+    onFinal: (t, info) => void sendRef.current(t, false, info.language),
   });
-  const srRef = useRef(sr);
   useEffect(() => {
-    srRef.current = sr;
+    lvRef.current = lv;
   });
-
-  /** Stop the whole hands-free loop: mic, partner audio and any pending restart. */
-  const stopHf = useCallback((showPaused = false) => {
-    hf.current = false;
-    loop.current++;
-    setHandsFree(false);
-    srRef.current.abort();
-    stopSpeaking();
-    if (showPaused) {
-      setPaused(true);
-      if (pausedTimer.current) clearTimeout(pausedTimer.current);
-      pausedTimer.current = setTimeout(() => setPaused(false), 12000);
-    }
-  }, []);
-  useEffect(() => {
-    stopHfRef.current = stopHf;
-  }, [stopHf]);
-
-  /** After a turn: read the partner's reply aloud, wait for silence, then listen again. */
-  const listenNext = useCallback(async (replyText?: string) => {
-    const my = ++loop.current;
-    const live = () => hf.current && loop.current === my;
-    if (replyText && readRef.current) {
-      try {
-        await speak(replyText, "en");
-      } catch {
-        /* reading aloud is a bonus */
-      }
-    }
-    if (!live()) return;
-    await waitUntilSilent();
-    if (!live()) return;
-    gotFinal.current = false;
-    const ok = await srRef.current.start();
-    if (!ok && live()) stopHf();
-  }, [stopHf]);
-  useEffect(() => {
-    listenRef.current = listenNext;
-  }, [listenNext]);
-  // A microphone problem (blocked, missing, sending no sound) ends hands-free mode; the error stays on screen.
-  useEffect(() => {
-    if (sr.error && /microphone/i.test(sr.error) && hf.current) stopHf();
-  }, [sr.error, stopHf]);
-
-  // transcribing ended with no sentence (silence or failure): count it, try again, give up after 3
-  const wasTranscribing = useRef(false);
-  useEffect(() => {
-    if (sr.transcribing) {
-      wasTranscribing.current = true;
-      return;
-    }
-    if (!wasTranscribing.current) return;
-    wasTranscribing.current = false;
-    const t = setTimeout(() => {
-      if (!hf.current || gotFinal.current) return;
-      fails.current++;
-      if (fails.current >= 3) stopHf(true);
-      else void listenRef.current();
-    }, 500);
-    return () => clearTimeout(t);
-  }, [sr.transcribing, stopHf]);
-
-  // leave hands-free when the tab has been hidden for a minute, and on unmount
-  useEffect(() => {
-    let timer: ReturnType<typeof setTimeout> | null = null;
-    const onVis = () => {
-      if (document.hidden) timer = setTimeout(() => stopHfRef.current(), 60000);
-      else if (timer) clearTimeout(timer);
-    };
-    document.addEventListener("visibilitychange", onVis);
-    const r = srRef;
-    const lp = loop;
-    return () => {
-      document.removeEventListener("visibilitychange", onVis);
-      if (timer) clearTimeout(timer);
-      if (pausedTimer.current) clearTimeout(pausedTimer.current);
-      hf.current = false;
-      lp.current++;
-      r.current.abort();
-      r.current.release();
-      stopSpeaking();
-    };
-  }, []);
-
-  function startHf(allowed = false) {
-    if (!consent && !allowed) return setAskConsent(true);
-    stopSpeaking();
-    fails.current = 0;
-    setPaused(false);
-    hf.current = true;
-    setHandsFree(true);
-    void listenNext();
-  }
-
-  function micClick() {
-    if (hf.current) return stopHf();
-    startHf();
-  }
+  useEffect(() => () => stopSpeaking(), []);
 
   async function finish() {
     if (!sid) return;
-    stopHf();
+    lv.endLive();
     setEnding(true);
     setError(null);
     try {
@@ -458,7 +342,7 @@ export default function SpeakSession({ scenarioId, audioConsent, supportLanguage
   }
 
   function again() {
-    stopHf();
+    lv.endLive();
     setReport(null);
     setSid(null);
     setTurns([]);
@@ -578,16 +462,6 @@ export default function SpeakSession({ scenarioId, audioConsent, supportLanguage
       ) : (
         sid && (
           <Box sx={{ position: "sticky", bottom: { xs: "calc(84px + env(safe-area-inset-bottom))", md: 16 }, zIndex: 2, pt: 1 }}>
-            {paused && (
-              <Box role="status" sx={{ mb: 1, pl: 2, pr: 0.5, py: 0.5, borderRadius: "16px", bgcolor: "surfaceContainerHigh", display: "flex", alignItems: "center", gap: 1 }}>
-                <Typography variant="body2" sx={{ flex: 1, minWidth: 0, fontWeight: 600 }}>
-                  I paused because it was quiet. Tap the mic when you are ready.
-                </Typography>
-                <Button size="small" onClick={() => setPaused(false)} sx={{ minHeight: 44, textTransform: "none" }}>
-                  Dismiss
-                </Button>
-              </Box>
-            )}
             <AnimatePresence>
               {pending && (
                 <Box component={motion.div} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 8 }} sx={{ mb: 1, px: 2, py: 1, borderRadius: "16px", bgcolor: "primaryContainer.main", color: "primaryContainer.contrastText", display: "flex", alignItems: "center", gap: 1, flexWrap: "wrap" }}>
@@ -602,107 +476,21 @@ export default function SpeakSession({ scenarioId, audioConsent, supportLanguage
                 </Box>
               )}
             </AnimatePresence>
-            <Box sx={{ p: 1.5, borderRadius: "28px", bgcolor: "surfaceContainer", border: 1, borderColor: handsFree ? "primary.main" : "divider", boxShadow: "0 10px 30px -18px rgba(40,22,10,.45)" }}>
-              <Stack direction="row" spacing={1.5} sx={{ alignItems: "center", justifyContent: "center" }}>
-                <IconButton aria-label={typing ? "Hide the text box" : "Type instead"} onClick={() => setTyping((v) => !v)} sx={{ width: 48, height: 48 }}>
-                  <KeyboardOutlined />
-                </IconButton>
-                {sr.supported ? (
-                  <Button
-                    component={motion.button}
-                    nativeButton
-                    whileTap={{ scale: 0.92 }}
-                    variant="contained"
-                    onClick={micClick}
-                    disabled={!handsFree && busy}
-                    color={handsFree ? "error" : "primary"}
-                    startIcon={handsFree ? <StopRounded /> : <MicRounded />}
-                    sx={{ minHeight: 56, px: { xs: 1.5, sm: 3.5 }, whiteSpace: "nowrap", borderRadius: 999, fontSize: { xs: 15.5, sm: 17 }, fontWeight: 800, textTransform: "none", flex: { xs: 1, sm: "0 0 auto" }, minWidth: 0, maxWidth: 320, lineHeight: 1.2, animation: sr.listening ? "klRing2 1.4s ease-out infinite" : "none", "@keyframes klRing2": { "0%": { boxShadow: "0 0 0 0 rgba(185,95,40,.45)" }, "100%": { boxShadow: "0 0 0 16px rgba(185,95,40,0)" } } }}
-                  >
-                    <Box component="span" sx={{ display: "flex", flexDirection: "column", alignItems: "center", minWidth: 0 }}>
-                      <span>{handsFree ? "Stop" : pending ? "Say it again" : "Speak in English"}</span>
-                      <Box component="span" sx={{ fontSize: 12, fontWeight: 600, opacity: 0.9 }}>
-                        {handsFree ? (
-                          sr.transcribing ? "Understanding…" : sr.speaking ? "Hearing you…" : sr.listening ? "Listening… tap to stop" : busy ? "Thinking…" : "Partner is speaking"
-                        ) : (
-                          <>
-                            or <span className="kn" lang="kn">ಕನ್ನಡ</span> / <span className="te" lang="te">తెలుగు</span>
-                          </>
-                        )}
-                      </Box>
-                    </Box>
-                  </Button>
-                ) : (
-                  <Typography variant="body2" color="text.secondary" sx={{ flex: 1 }}>
-                    Voice is not available in this browser. Type your answer.
-                  </Typography>
-                )}
-                <Box sx={{ width: 48, display: { xs: "none", sm: "block" } }} />
-              </Stack>
-              <Stack direction="row" sx={{ mt: 0.5, alignItems: "center", justifyContent: "center" }}>
-                <Switch
-                  size="small"
-                  checked={readAloud}
-                  onChange={(e) => {
-                    setReadAloud(e.target.checked);
-                    readRef.current = e.target.checked;
-                    localStorage.setItem(READ_KEY, e.target.checked ? "on" : "off");
-                    if (!e.target.checked) stopSpeaking();
-                  }}
-                  slotProps={{ input: { "aria-label": "Read the partner's replies aloud" } }}
-                />
-                <Typography variant="body2">Read aloud</Typography>
-              </Stack>
-              {sr.error && (
-                <Typography variant="body2" color="error.main" sx={{ mt: 1, textAlign: "center" }}>
-                  {sr.error}
-                </Typography>
-              )}
-              <Collapse in={typing || !sr.supported} unmountOnExit>
-                <Box
-                  component="form"
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    void send(text);
-                  }}
-                  sx={{ display: "flex", gap: 1, alignItems: "flex-end", mt: 1.25 }}
-                >
-                  <Box
-                    component="textarea"
-                    rows={1}
-                    value={text}
-                    onChange={(e) => setText(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
-                        e.preventDefault();
-                        void send(text);
-                      }
-                    }}
-                    placeholder={pending ? "Type the sentence above" : "Type your answer in English"}
-                    aria-label="Your answer"
-                    maxLength={800}
-                    sx={{ flex: 1, minHeight: 44, maxHeight: 120, resize: "none", border: 1, borderColor: "divider", borderRadius: "16px", px: 1.5, py: 1.1, font: "inherit", fontSize: 16, bgcolor: "background.paper", color: "text.primary", outline: 0, "&:focus": { borderColor: "primary.main" } }}
-                  />
-                  <IconButton type="submit" aria-label="Send" disabled={busy || !text.trim()} sx={{ width: 48, height: 48, bgcolor: "primary.main", color: "primary.contrastText", "&:hover": { bgcolor: "primary.dark" }, "&.Mui-disabled": { bgcolor: "surfaceContainerHigh" } }}>
-                    <ArrowUpwardRounded />
-                  </IconButton>
-                </Box>
-              </Collapse>
-            </Box>
+            <LiveDock
+              lv={lv}
+              reply={reply}
+              text={text}
+              setText={setText}
+              onSubmit={() => void send(text)}
+              busy={busy}
+              sticky={false}
+              label="Your answer"
+              placeholder={pending ? "Say or type the sentence above" : "Say or type your answer in English"}
+            />
           </Box>
         )
       )}
 
-      <MicConsent
-        open={askConsent}
-        onClose={() => setAskConsent(false)}
-        onAllowed={() => {
-          setConsent(true);
-          setAskConsent(false);
-          startHf(true);
-        }}
-        onError={(m) => sr.setError(m)}
-      />
     </Stack>
   );
 }

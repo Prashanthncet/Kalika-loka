@@ -15,6 +15,7 @@ import BookmarkOutlined from "@mui/icons-material/BookmarkOutlined";
 import CheckRounded from "@mui/icons-material/CheckRounded";
 import Correction, { TutorResult, Thumbs } from "@/components/Correction";
 import ListenButton from "@/components/ListenButton";
+import Recorder from "@/components/Recorder";
 import { Empty, ErrorRetry, Eyebrow, PageHeader, Panel, Spinner, Tag, Thinking } from "@/components/ui";
 import { api, ApiError, useApi } from "@/lib/client";
 import { useStream } from "@/lib/stream";
@@ -45,6 +46,7 @@ type TutorFinal = { degraded: boolean; result: TutorResult };
 const caret = { display: "inline-block", width: "2px", height: "0.95em", ml: "3px", verticalAlign: "-0.1em", bgcolor: "#e29358", animation: "kl-caret 1s steps(2) infinite", "@keyframes kl-caret": { "50%": { opacity: 0 } } } as const;
 
 function EnglishToNative({ lang }: { lang: Lang }) {
+  const me = useApi<{ audioConsent: boolean }>("/me");
   const [text, setText] = useState("");
   const [out, setOut] = useState<{ translated?: string; kannada?: string; engine: string } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -68,6 +70,7 @@ function EnglishToNative({ lang }: { lang: Lang }) {
       <Panel>
         <Stack spacing={2}>
           <TextField label="Type in English" value={text} onChange={(e) => setText(e.target.value)} multiline minRows={3} maxRows={8} slotProps={{ htmlInput: { maxLength: 500 } }} helperText={`${text.length}/500`} />
+          <Recorder audioConsent={me.data?.audioConsent ?? false} label="Speak instead" onTranscript={(t) => setText((x) => (x.trim() ? `${x.trim()} ${t}` : t).slice(0, 500))} />
           <Button variant="contained" size="large" onClick={go} disabled={busy || !text.trim()} sx={{ alignSelf: { xs: "stretch", sm: "flex-start" } }}>
             Show me in {NATIVE[lang].name}
           </Button>
@@ -105,6 +108,7 @@ export default function Page() {
   const [attempt, setAttempt] = useState("");
   const [savedWords, setSavedWords] = useState<string[]>([]);
   const history = useApi<History>("/translate");
+  const me = useApi<{ audioConsent: boolean }>("/me");
   const tr = useStream<Result>();
   const fb = useStream<TutorFinal>();
 
@@ -153,12 +157,12 @@ export default function Page() {
 
   return (
     <>
-      <title>Translate · Kalika Loka</title>
+      <title>Translate · Akshara Loka</title>
       <PageHeader
         eyebrow="Translate"
         title={dir === "kn" ? "Say it in" : "Check it in"}
         accent={dir === "kn" ? "English." : `${NATIVE[lang].name}.`}
-        subtitle={dir === "kn" ? "Type in Kannada or Telugu. Learn how to say it in English, not just what it means." : `Check what an English sentence means in ${NATIVE[lang].name}.`}
+        subtitle={dir === "kn" ? "Speak or type in Kannada or Telugu. Learn how to say it in English, not just what it means." : `Check what an English sentence means in ${NATIVE[lang].name}.`}
       />
       <Stack direction="row" useFlexGap spacing={1.5} sx={{ mb: 3, flexWrap: "wrap" }}>
         <ToggleButtonGroup exclusive value={lang} onChange={(_, v) => v && setLang(v)} aria-label="Your language">
@@ -188,6 +192,7 @@ export default function Page() {
                     slotProps={{ htmlInput: { lang, maxLength: 500 } }}
                     helperText={`${text.length}/500`}
                   />
+                  <Recorder audioConsent={me.data?.audioConsent ?? false} label="Speak instead" onTranscript={(t) => setText((x) => (x.trim() ? `${x.trim()} ${t}` : t).slice(0, 500))} />
                   <Button variant="contained" size="large" onClick={() => translate()} disabled={tr.streaming || !text.trim()} sx={{ alignSelf: { xs: "stretch", sm: "flex-start" } }}>
                     Translate and teach me
                   </Button>

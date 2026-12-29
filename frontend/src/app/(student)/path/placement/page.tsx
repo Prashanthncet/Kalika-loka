@@ -89,7 +89,7 @@ export default function Page() {
 
   return (
     <Box sx={{ maxWidth: 760, mx: "auto" }}>
-      <title>Level test · Kalika Loka</title>
+      <title>Level test · Akshara Loka</title>
       <Confetti fire={burst} />
       <Button component={Link} href="/path" startIcon={<ArrowBackRounded />} sx={{ ml: -1, mb: 1 }}>
         My path

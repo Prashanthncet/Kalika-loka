@@ -2,7 +2,7 @@
 import { createTheme } from "@mui/material/styles";
 
 /**
- * Kalika Loka editorial theme. Warm paper, ink headlines with a serif-italic accent (Instrument Serif),
+ * Akshara Loka editorial theme. Warm paper, ink headlines with a serif-italic accent (Instrument Serif),
  * terracotta for action, hairline dividers. Built on MUI so every page and component picks it up.
  * Dark mode is "espresso": the same warmth after sunset.
  *
