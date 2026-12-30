@@ -28,19 +28,20 @@ export async function seedAll() {
 }
 
 async function main() {
-  const { MONGODB_URI, ADMIN_EMAIL, ADMIN_PASSWORD } = process.env;
+  const { MONGODB_URI, ADMIN_USERNAME, ADMIN_PASSWORD } = process.env;
   if (!MONGODB_URI) throw new Error("Set MONGODB_URI");
   await mongoose.connect(MONGODB_URI);
   await seedAll();
-  if (ADMIN_EMAIL && ADMIN_PASSWORD) {
+  if (ADMIN_USERNAME && ADMIN_PASSWORD) {
     if (ADMIN_PASSWORD.length < 12) throw new Error("ADMIN_PASSWORD must be at least 12 characters");
+    const username = ADMIN_USERNAME.trim().toLowerCase();
     await User.updateOne(
-      { email: ADMIN_EMAIL.toLowerCase() },
-      { $set: { passwordHash: await bcrypt.hash(ADMIN_PASSWORD, 12), role: "admin", onboardingComplete: true }, $setOnInsert: { name: "Admin" } },
+      { username },
+      { $set: { passwordHash: await bcrypt.hash(ADMIN_PASSWORD, 12), role: "admin", onboardingComplete: true }, $setOnInsert: { name: ADMIN_USERNAME.trim() } },
       { upsert: true },
     );
-    console.log(`Admin ready: ${ADMIN_EMAIL}`);
-  } else console.log("ADMIN_EMAIL/ADMIN_PASSWORD not set: skipped admin creation");
+    console.log(`Admin ready: ${username}`);
+  } else console.log("ADMIN_USERNAME/ADMIN_PASSWORD not set: skipped admin creation");
   console.log(`Seeded ${lessons.length} lessons, ${scenarios.length} scenarios, ${words.length} words, ${pronTargets.length} pronunciation targets`);
   await mongoose.disconnect();
 }

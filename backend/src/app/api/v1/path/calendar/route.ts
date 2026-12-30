@@ -31,7 +31,7 @@ export const GET = route({}, async ({ user, url }) => {
       }
     }
     const day = start.toISOString().slice(0, 10).replace(/-/g, "");
-    return { uid: `${user._id}-${day}@kalika-loka`, start, minutes, summary, description, url: link };
+    return { uid: `${user._id}-${day}@akshara-loka`, start, minutes, summary, description, url: link };
   });
   return new Response(buildIcs(events), {
     headers: {

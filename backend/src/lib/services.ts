@@ -1,6 +1,7 @@
 import { Types } from "mongoose";
 import { HttpError } from "./api";
 import { Activity, Flag, FLAGS, Mistake, Setting } from "./models/content";
+import { PAGE_HREFS, pageKey } from "./pages";
 import { utcDay } from "./learning";
 import type { Issue } from "./contracts";
 
@@ -31,6 +32,12 @@ export async function getFlags(): Promise<Record<Flag, boolean>> {
 
 export async function requireFlag(flag: Flag) {
   if (!(await getFlags())[flag]) throw new HttpError(503, "feature_disabled", "This feature is temporarily turned off.");
+}
+
+/** Student section hrefs the admin has turned off (default: every page is on). */
+export async function getDisabledPages(): Promise<string[]> {
+  const rows = await Setting.find({ key: { $in: PAGE_HREFS.map(pageKey) }, value: false }).lean();
+  return rows.map((r) => r.key.slice("page:".length));
 }
 
 export const oid = (id: string) => {

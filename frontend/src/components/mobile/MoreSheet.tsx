@@ -11,8 +11,10 @@ import { nav, navGroups, sectionFor } from "../nav";
  * Material 3 modal bottom sheet with every section, grouped like the desktop rail. Swipe down (or tap the
  * scrim) to close. Tiles: tonal icon, label and the section's one-line hint.
  */
-export default function MoreSheet({ open, onOpen, onClose, path }: { open: boolean; onOpen: () => void; onClose: () => void; path: string }) {
+export default function MoreSheet({ open, onOpen, onClose, path, disabled }: { open: boolean; onOpen: () => void; onClose: () => void; path: string; disabled?: string[] }) {
   const current = sectionFor(path)?.href;
+  const off = new Set(disabled ?? []);
+  const groups = off.size ? navGroups.map((g) => ({ ...g, items: g.items.filter((n) => !off.has(n.href)) })).filter((g) => g.items.length) : navGroups;
   return (
     <SwipeableDrawer
       anchor="bottom"
@@ -46,7 +48,7 @@ export default function MoreSheet({ open, onOpen, onClose, path }: { open: boole
         All sections
       </Typography>
       <Box component="nav" aria-label="All sections" sx={{ overflowY: "auto", px: 2, pb: 1 }}>
-        {navGroups.map((g) => (
+        {groups.map((g) => (
           <Box key={g.title} sx={{ mt: 1.5 }}>
             <Typography variant="overline" component="h3" sx={{ display: "block", px: 1, mb: 0.75, color: "text.secondary", lineHeight: "20px" }}>
               {g.title}

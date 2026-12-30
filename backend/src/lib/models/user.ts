@@ -6,7 +6,8 @@ export const SUPPORT_LANGUAGES = ["kn", "te", "hi", "en"] as const; // language 
 
 const userSchema = new mongoose.Schema(
   {
-    email: { type: String, lowercase: true, trim: true }, // only admins have an email; students are anonymous guests
+    email: { type: String, lowercase: true, trim: true }, // optional; students are anonymous guests
+    username: { type: String, lowercase: true, trim: true }, // admins sign in with this
     passwordHash: { type: String, select: false },
     name: { type: String, default: "Learner", trim: true, maxlength: 80 },
     guest: { type: Boolean, default: false },
@@ -23,6 +24,8 @@ const userSchema = new mongoose.Schema(
 
 // Partial index: guests have no email at all, so only real strings are unique.
 userSchema.index({ email: 1 }, { unique: true, partialFilterExpression: { email: { $type: "string" } } });
+// Only admins have a username; keep it unique among the accounts that set one.
+userSchema.index({ username: 1 }, { unique: true, partialFilterExpression: { username: { $type: "string" } } });
 
 export type UserDoc = InferSchemaType<typeof userSchema> & { _id: mongoose.Types.ObjectId };
 export const User: Model<UserDoc> =

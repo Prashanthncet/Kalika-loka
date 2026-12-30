@@ -17,7 +17,7 @@ export type Me = {
   audioConsent: boolean;
   joinedAt: string;
 };
-export type AdminMe = { id: string; name: string; email: string };
+export type AdminMe = { id: string; name: string; username: string; email: string };
 
 export class BackendDown extends Error {
   constructor() {
@@ -57,6 +57,18 @@ export const getAdmin = cache(async (): Promise<AdminMe | null> => {
 });
 
 /** A missing/unknown learner (new browser, wiped database) simply gets a fresh guest session. */
+/** Student sections the admin has turned off. Best-effort: never blocks the page if the call fails. */
+export const getDisabledPages = cache(async (): Promise<string[]> => {
+  const token = (await cookies()).get("et_session")?.value;
+  if (!token) return [];
+  try {
+    const r = await fetchAs<{ disabled: string[] }>("/pages", `et_session=${token}`);
+    return r?.disabled ?? [];
+  } catch {
+    return [];
+  }
+});
+
 export async function requireUser() {
   const me = await getMe();
   if (!me) {

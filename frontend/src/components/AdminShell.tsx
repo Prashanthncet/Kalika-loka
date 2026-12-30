@@ -19,10 +19,14 @@ import MonitorHeartOutlined from "@mui/icons-material/MonitorHeartOutlined";
 import PeopleOutlined from "@mui/icons-material/PeopleOutlined";
 import RecordVoiceOverOutlined from "@mui/icons-material/RecordVoiceOverOutlined";
 import SchoolOutlined from "@mui/icons-material/SchoolOutlined";
+import ToggleOnOutlined from "@mui/icons-material/ToggleOnOutlined";
+import InsightsOutlined from "@mui/icons-material/InsightsOutlined";
 
 const WIDTH = 256;
 const items = [
   { label: "Overview", href: "/admin", icon: DashboardOutlined },
+  { label: "Insights", href: "/admin/insights", icon: InsightsOutlined },
+  { label: "Pages", href: "/admin/pages", icon: ToggleOnOutlined },
   { label: "Lessons", href: "/admin/lessons", icon: SchoolOutlined },
   { label: "Scenarios", href: "/admin/scenarios", icon: RecordVoiceOverOutlined },
   { label: "Users", href: "/admin/users", icon: PeopleOutlined },
@@ -54,7 +58,7 @@ export function AdminMark() {
   );
 }
 
-export default function AdminShell({ user, children }: { user: { name: string; email: string }; children: React.ReactNode }) {
+export default function AdminShell({ user, children }: { user: { name: string; username: string }; children: React.ReactNode }) {
   const path = usePathname();
   const router = useRouter();
   const { mode, setMode } = useColorScheme();
@@ -122,7 +126,7 @@ export default function AdminShell({ user, children }: { user: { name: string; e
           {user.name}
         </Typography>
         <Typography variant="caption" color="text.secondary" noWrap component="p">
-          {user.email}
+          @{user.username}
         </Typography>
       </Box>
     </Box>
@@ -145,8 +149,8 @@ export default function AdminShell({ user, children }: { user: { name: string; e
             zIndex: (t) => t.zIndex.appBar,
             display: "flex",
             alignItems: "center",
-            gap: 1,
-            px: { xs: 1.5, sm: 3, lg: 5 },
+            gap: { xs: 0.25, sm: 1 },
+            px: { xs: 0.5, sm: 3, lg: 5 },
             height: 64,
             bgcolor: scrolled ? "rgba(var(--mui-palette-background-defaultChannel) / 0.82)" : "transparent",
             backdropFilter: scrolled ? "saturate(1.4) blur(14px)" : "none",
