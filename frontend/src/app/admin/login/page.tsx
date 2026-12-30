@@ -68,7 +68,7 @@ export default function Page() {
 
   function pullCord() {
     setPull(true);
-    window.setTimeout(() => setPull(false), 430);
+    window.setTimeout(() => setPull(false), 760);
     setOn((v) => !v);
   }
 
@@ -108,6 +108,7 @@ export default function Page() {
 
       {/* lamp */}
       <div className={s.stage}>
+        <div className={s.bloom} aria-hidden />
         <div className={s.cone} aria-hidden />
         <button type="button" className={s.lampBtn} onClick={pullCord} aria-label={on ? "Turn the lamp off" : "Turn the lamp on"}>
           <svg className={s.lamp} viewBox="0 0 220 440" aria-hidden>
