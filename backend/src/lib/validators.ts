@@ -2,7 +2,7 @@ import { z } from "zod";
 import { GOALS, LEVELS, SUPPORT_LANGUAGES } from "./models/user";
 
 export const loginSchema = z.object({
-  email: z.string().trim().toLowerCase().email(),
+  username: z.string().trim().toLowerCase().min(1).max(64),
   password: z.string().min(1).max(128),
 });
 

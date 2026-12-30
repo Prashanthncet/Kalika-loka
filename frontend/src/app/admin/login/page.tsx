@@ -64,7 +64,7 @@ export default function Page() {
             </Title>
           </Box>
           {error && <Alert severity="error">{error}</Alert>}
-          <TextField name="email" type="email" label="Email" autoComplete="username" required />
+          <TextField name="username" type="text" label="Username" autoComplete="username" autoFocus required />
           <TextField name="password" type="password" label="Password" autoComplete="current-password" required />
           <Button type="submit" variant="contained" size="large" disabled={busy}>
             {busy ? "Please wait…" : "Sign in"}

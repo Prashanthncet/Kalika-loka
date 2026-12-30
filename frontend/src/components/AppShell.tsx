@@ -103,10 +103,10 @@ function RailLink({ item, active, onClick }: { item: NavItem; active: boolean; o
   );
 }
 
-function GroupedNav({ path, onNavigate }: { path: string; onNavigate?: () => void }) {
+function GroupedNav({ path, groups = navGroups, onNavigate }: { path: string; groups?: typeof navGroups; onNavigate?: () => void }) {
   return (
     <Box component="nav" aria-label="Main" sx={{ display: "flex", flexDirection: "column", gap: 2.25 }}>
-      {navGroups.map((g) => (
+      {groups.map((g) => (
         <Box key={g.title}>
           <Typography variant="overline" sx={{ display: "block", px: 1.5, mb: 0.5, color: "text.disabled" }}>
             {g.title}
@@ -122,18 +122,48 @@ function GroupedNav({ path, onNavigate }: { path: string; onNavigate?: () => voi
   );
 }
 
-export default function AppShell({ user, children }: { user: { name: string; guest: boolean }; title?: string; children: React.ReactNode }) {
+/** Shown when a learner opens a section the admin has turned off. */
+function SectionOff({ label }: { label?: string }) {
+  return (
+    <Box sx={{ minHeight: "52dvh", display: "grid", placeItems: "center", textAlign: "center", px: 2 }}>
+      <Box sx={{ maxWidth: 420 }}>
+        <Typography className="serif" sx={{ fontSize: 56, lineHeight: 1, color: "primary.main" }}>
+          ✦
+        </Typography>
+        <Typography component="h1" sx={{ mt: 2, fontSize: 24, fontWeight: 750, letterSpacing: "-0.02em" }}>
+          {label ?? "This section"} is turned off
+        </Typography>
+        <Typography color="text.secondary" sx={{ mt: 1 }}>
+          Your teacher has paused this part for now. Please try it again later.
+        </Typography>
+        <Box
+          component={Link}
+          href="/dashboard"
+          sx={{ display: "inline-flex", alignItems: "center", mt: 3, px: 2.5, height: 44, borderRadius: "999px", bgcolor: "ink", color: "background.default", textDecoration: "none", fontWeight: 650 }}
+        >
+          Back to Home
+        </Box>
+      </Box>
+    </Box>
+  );
+}
+
+export default function AppShell({ user, disabled, children }: { user: { name: string; guest: boolean }; disabled?: string[]; title?: string; children: React.ReactNode }) {
   const path = usePathname();
   const { mode: picked, systemMode, setMode } = useColorScheme();
   const mode = picked === "system" ? systemMode : picked; // what is on screen right now
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const [more, setMore] = useState(false);
+  // Sections the admin has turned off: hidden from every menu and blocked if opened directly.
+  const off = new Set(disabled ?? []);
+  const visibleGroups = off.size ? navGroups.map((g) => ({ ...g, items: g.items.filter((n) => !off.has(n.href)) })).filter((g) => g.items.length) : navGroups;
   const current = nav.find((n) => isActive(path, n.href, nav));
   // phones: home shows the wordmark, inner pages a back arrow to the logical parent + the section title
   const home = path === "/dashboard";
   const section = sectionFor(path);
+  const blocked = !!section && off.has(section.href);
   const phoneTitle = section?.label ?? (path.startsWith("/onboarding") ? "Welcome" : "Akshara Loka");
-  const barItems = mobileNav.map((n) => ({ key: n.href, label: n.label, icon: n.icon, iconActive: n.iconActive, href: n.href, active: isActive(path, n.href, nav) }));
+  const barItems = mobileNav.filter((n) => !off.has(n.href)).map((n) => ({ key: n.href, label: n.label, icon: n.icon, iconActive: n.iconActive, href: n.href, active: isActive(path, n.href, nav) }));
   const onBar = barItems.some((b) => b.active);
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
@@ -165,7 +195,7 @@ export default function AppShell({ user, children }: { user: { name: string; gue
           <Wordmark />
         </Box>
         <Box sx={{ flex: 1, overflowY: "auto", px: 1.5, pb: 2 }}>
-          <GroupedNav path={path} />
+          <GroupedNav path={path} groups={visibleGroups} />
         </Box>
         <Box sx={{ m: 1.5, p: 2, borderRadius: "16px", bgcolor: "espresso", color: "#f4eee4", position: "relative", overflow: "hidden", "@media (max-height: 980px)": { display: "none" } }}>
           <Box aria-hidden sx={{ position: "absolute", right: -30, top: -30, width: 110, height: 110, borderRadius: "50%", bgcolor: "rgba(226,147,88,.25)", filter: "blur(18px)" }} />
@@ -284,14 +314,14 @@ export default function AppShell({ user, children }: { user: { name: string; gue
             pb: { xs: `calc(${NAV_BAR_HEIGHT} + 32px)`, md: 8 },
           }}
         >
-          {children}
+          {blocked ? <SectionOff label={section?.label} /> : children}
         </Box>
       </Box>
 
       {/* Material 3 navigation bar + "More" bottom sheet: phones and portrait tablets */}
       <NavBar items={barItems} moreActive={!onBar} moreOpen={more} onMore={() => setMore(true)} />
       <WakingNotice />
-      <MoreSheet open={more} onOpen={() => setMore(true)} onClose={() => setMore(false)} path={path} />
+      <MoreSheet open={more} onOpen={() => setMore(true)} onClose={() => setMore(false)} path={path} disabled={disabled} />
     </Box>
   );
 }

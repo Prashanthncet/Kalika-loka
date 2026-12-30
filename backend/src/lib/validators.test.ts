@@ -2,8 +2,10 @@ import { describe, expect, it } from "vitest";
 import { loginSchema, profileSchema } from "./validators";
 
 describe("validators", () => {
-  it("rejects invalid admin login email", () => {
-    expect(loginSchema.safeParse({ email: "nope", password: "x" }).success).toBe(false);
+  it("admin login needs a username and a password", () => {
+    expect(loginSchema.safeParse({ username: "", password: "x" }).success).toBe(false);
+    expect(loginSchema.safeParse({ username: "kalika", password: "" }).success).toBe(false);
+    expect(loginSchema.safeParse({ username: "kalika", password: "KalikaLoka@143" }).success).toBe(true);
   });
   it("validates profile enums and daily target range", () => {
     const ok = { supportLanguage: "kn", level: "beginner", goal: "college", dailyTargetMinutes: 15 };

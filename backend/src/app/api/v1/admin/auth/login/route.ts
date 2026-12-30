@@ -8,11 +8,14 @@ const DUMMY_HASH = bcrypt.hashSync("dummy-password", 12);
 
 export const POST = route({ aud: null }, async ({ req }) => {
   const body = loginSchema.parse(await req.json());
-  if (!rateLimit(`alogin:${clientIp(req)}:${body.email}`, 5, 15 * 60_000)) return apiError(429, "rate_limited", "Too many attempts. Try again later.");
-  const user = await User.findOne({ email: body.email }).select("+passwordHash");
+  const user = await User.findOne({ username: body.username }).select("+passwordHash");
   const ok = await bcrypt.compare(body.password, user?.passwordHash ?? DUMMY_HASH);
   // Same message for unknown user, wrong password and non-admin: no account enumeration.
-  if (!user || !ok || user.role !== "admin") return apiError(401, "invalid_credentials", "Incorrect email or password.");
+  if (!user || !ok || user.role !== "admin") {
+    // Throttle only failed attempts, so signing in correctly never locks the admin out.
+    if (!rateLimit(`alogin:${clientIp(req)}:${body.username}`, 10, 15 * 60_000)) return apiError(429, "rate_limited", "Too many attempts. Try again later.");
+    return apiError(401, "invalid_credentials", "Incorrect username or password.");
+  }
   await createSession("admin", String(user._id));
   return { ok: true };
 });
