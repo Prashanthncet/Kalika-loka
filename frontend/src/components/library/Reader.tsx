@@ -149,22 +149,23 @@ export default function Reader({ docId, text, focus, kannada, active = true, onS
       sx={{
         maxHeight: mobile ? "60dvh" : "50vh",
         borderRadius: mobile ? "22px" : "18px",
-        bgcolor: "espresso",
-        color: "#f4eee4",
+        bgcolor: "primaryContainer.main",
+        color: "primaryContainer.contrastText",
+        ".dark &": { bgcolor: "espresso", color: "#f4eee4" },
         boxShadow: "0 24px 60px -20px rgba(30,15,5,.6)",
         p: 1.5,
         overflowY: "auto",
       }}
     >
       <Stack direction="row" sx={{ alignItems: "center", mb: 1, gap: 1 }}>
-        <Typography sx={{ fontSize: 12, letterSpacing: ".12em", textTransform: "uppercase", color: "#e29358", flex: 1, fontWeight: 700 }}>Reading helper</Typography>
+        <Typography sx={{ fontSize: 12, letterSpacing: ".12em", textTransform: "uppercase", color: "primary.main", flex: 1, fontWeight: 700 }}>Reading helper</Typography>
         <ListenButton text={sel.text} compact label="Listen to the passage" />
-        <IconButton onClick={close} aria-label="Close helper" sx={{ color: "#cdbdaa" }}>
+        <IconButton onClick={close} aria-label="Close helper" sx={{ color: "text.secondary" }}>
           <CloseRounded />
         </IconButton>
       </Stack>
       {mobile && (
-        <Typography className="serif" sx={{ fontSize: 16, color: "#cdbdaa", mb: 1, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>
+        <Typography className="serif" sx={{ fontSize: 16, color: "text.secondary", mb: 1, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>
           “{sel.text}”
         </Typography>
       )}
@@ -178,23 +179,23 @@ export default function Reader({ docId, text, focus, kannada, active = true, onS
             sx={{
               minHeight: 38,
               px: 1.5,
-              color: action === x.a ? "#2a140a" : "#f4eee4",
-              bgcolor: action === x.a ? "#e29358" : "rgba(255,255,255,.08)",
-              "&:hover": { bgcolor: action === x.a ? "#e29358" : "rgba(255,255,255,.16)" },
-              "&.Mui-disabled": { color: "rgba(244,238,228,.45)" },
+              color: action === x.a ? "#2a140a" : "inherit",
+              bgcolor: action === x.a ? "#e29358" : "var(--mui-palette-action-hover)",
+              "&:hover": { bgcolor: action === x.a ? "#e29358" : "var(--mui-palette-action-selected)" },
+              "&.Mui-disabled": { color: "text.disabled" },
             }}
           >
             {x.label}
           </Button>
         ))}
-        <Button size="small" onClick={save} disabled={s.streaming} sx={{ minHeight: 38, px: 1.5, color: "#f4eee4", border: "1px solid rgba(255,255,255,.2)", "&.Mui-disabled": { color: "rgba(244,238,228,.45)" } }}>
+        <Button size="small" onClick={save} disabled={s.streaming} sx={{ minHeight: 38, px: 1.5, color: "inherit", border: "1px solid", borderColor: "divider", "&.Mui-disabled": { color: "text.disabled" } }}>
           Save to notebook
         </Button>
       </Box>
       {action && (
-        <Box sx={{ mt: 1.5, pt: 1.5, borderTop: "1px solid rgba(255,255,255,.12)" }} aria-live="polite">
+        <Box sx={{ mt: 1.5, pt: 1.5, borderTop: "1px solid", borderColor: "divider" }} aria-live="polite">
           {s.streaming && !answer && (
-            <Box sx={{ "& .MuiTypography-root": { color: "#cdbdaa" } }}>
+            <Box sx={{ "& .MuiTypography-root": { color: "text.secondary" } }}>
               <Thinking label="Reading the passage" note="The local model takes a few seconds" />
             </Box>
           )}

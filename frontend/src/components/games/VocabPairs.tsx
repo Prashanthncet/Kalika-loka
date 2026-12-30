@@ -39,7 +39,7 @@ function FlipCard({ card, open, matched, onFlip, index }: { card: Card; open: bo
     >
       <Box component={motion.div} animate={{ rotateY: open || matched ? 180 : 0 }} transition={{ type: "spring", stiffness: 260, damping: 24 }} sx={{ position: "absolute", inset: 0, transformStyle: "preserve-3d" }}>
         {/* back of the card (face down) */}
-        <Box sx={{ ...face, bgcolor: "espresso", color: "#e29358", backgroundImage: "radial-gradient(circle at 30% 20%, rgba(226,147,88,.22), transparent 55%)" }}>
+        <Box sx={{ ...face, bgcolor: "primaryContainer.main", color: "primary.main", ".dark &": { bgcolor: "espresso", color: "#e29358" }, backgroundImage: "radial-gradient(circle at 30% 20%, rgba(226,147,88,.22), transparent 55%)" }}>
           <Typography className="serif" sx={{ fontSize: { xs: 24, sm: 30 }, color: "inherit" }}>
             ಕ
           </Typography>

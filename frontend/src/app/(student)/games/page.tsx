@@ -98,7 +98,7 @@ function Art({ id }: { id: Game["id"] }) {
     );
   return (
     <Stack direction="row" sx={{ gap: 1 }}>
-      <Box sx={{ ...tile, width: 64, height: 76, display: "grid", placeItems: "center", bgcolor: "espresso", color: "#e29358", borderColor: "transparent" }}>
+      <Box sx={{ ...tile, width: 64, height: 76, display: "grid", placeItems: "center", bgcolor: "primaryContainer.main", color: "primary.main", ".dark &": { bgcolor: "espresso", color: "#e29358" }, borderColor: "transparent" }}>
         <span className="serif" style={{ fontSize: 26, fontWeight: 400 }}>
           ಕ
         </span>
@@ -111,8 +111,8 @@ function Art({ id }: { id: Game["id"] }) {
 
 function GameTile({ g, index }: { g: Game; index: number }) {
   const look = LOOK[g.id];
-  const dark = look.tone === "espresso";
-  const muted = dark ? "#cdbdaa" : "text.secondary";
+  const feature = look.tone === "espresso";
+  const muted = "text.secondary";
   return (
     <Box component={motion.div} initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: index * 0.07, ease: [0.22, 1, 0.36, 1] }} whileHover={{ y: -6 }} sx={{ height: "100%" }}>
       <Box
@@ -129,14 +129,15 @@ function GameTile({ g, index }: { g: Game; index: number }) {
           textDecoration: "none",
           border: "1px solid",
           borderColor: look.tone === "paper" ? "divider" : "transparent",
-          bgcolor: dark ? "espresso" : look.tone === "accent" ? "primaryContainer.main" : "surfaceContainerLow",
-          color: dark ? "#f4eee4" : look.tone === "accent" ? "primaryContainer.contrastText" : "text.primary",
+          bgcolor: feature || look.tone === "accent" ? "primaryContainer.main" : "surfaceContainerLow",
+          color: feature || look.tone === "accent" ? "primaryContainer.contrastText" : "text.primary",
+          ...(feature ? { ".dark &": { bgcolor: "espresso", color: "#f4eee4" } } : {}),
           transition: "box-shadow 240ms",
           "&:hover": { boxShadow: "0 36px 70px -40px rgba(60,35,15,.6)", "& .play-arrow": { transform: "translateX(4px)" } },
           "&:focus-visible": { outline: "3px solid", outlineColor: "primary.main", outlineOffset: 3 },
         }}
       >
-        <Typography variant="overline" sx={{ color: dark ? "#e29358" : "primary.main" }}>
+        <Typography variant="overline" sx={{ color: "primary.main" }}>
           Game {index + 1}
         </Typography>
         <Box sx={{ mt: 2.5, mb: { xs: 2, md: 3 }, minHeight: { md: 80 } }}>
@@ -145,12 +146,12 @@ function GameTile({ g, index }: { g: Game; index: number }) {
         <Box sx={{ flex: 1 }} />
         <Typography sx={{ fontSize: { xs: 30, md: 34 }, fontWeight: 800, letterSpacing: "-0.04em", lineHeight: 1.05 }}>
           {look.lead}{" "}
-          <Box component="em" className="serif" sx={{ fontWeight: 400, color: dark ? "#e29358" : "primary.main" }}>
+          <Box component="em" className="serif" sx={{ fontWeight: 400, color: "primary.main" }}>
             {look.accent}
           </Box>
         </Typography>
         <Typography sx={{ mt: 1, color: muted, fontSize: 15 }}>{g.blurb}</Typography>
-        <Stack direction="row" sx={{ mt: 3, pt: 2, borderTop: "1px solid", borderColor: dark ? "rgba(244,238,228,.14)" : "divider", alignItems: "flex-end", gap: 3 }}>
+        <Stack direction="row" sx={{ mt: 3, pt: 2, borderTop: "1px solid", borderColor: "divider", alignItems: "flex-end", gap: 3 }}>
           <Box>
             <Typography sx={{ fontSize: 26, fontWeight: 800, lineHeight: 1, letterSpacing: "-0.04em", fontVariantNumeric: "tabular-nums" }}>{g.best || "—"}</Typography>
             <Typography className="serif" sx={{ fontSize: 15, color: muted }}>
@@ -164,7 +165,7 @@ function GameTile({ g, index }: { g: Game; index: number }) {
             </Typography>
           </Box>
           <Box sx={{ flex: 1 }} />
-          <Box sx={{ display: "inline-flex", alignItems: "center", gap: 0.5, px: 2, height: 44, borderRadius: 100, bgcolor: dark ? "primary.main" : "ink", color: dark ? "#fff" : "background.default", fontWeight: 700, fontSize: 15 }}>
+          <Box sx={{ display: "inline-flex", alignItems: "center", gap: 0.5, px: 2, height: 44, borderRadius: 100, bgcolor: "ink", color: "background.default", ...(feature ? { ".dark &": { bgcolor: "primary.main", color: "#fff" } } : {}), fontWeight: 700, fontSize: 15 }}>
             Play <ArrowForwardRounded className="play-arrow" sx={{ fontSize: 18, transition: "transform 200ms" }} />
           </Box>
         </Stack>

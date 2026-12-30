@@ -260,7 +260,7 @@ function Classroom({ lesson, me }: { lesson: Lesson; me: Me | null }) {
           {lesson.sourceTitle && <Typography color="text.secondary" sx={{ fontSize: 14 }}>Built from “{lesson.sourceTitle}”</Typography>}
         </Box>
         <Tooltip title={readyCount < n ? `${readyCount} of ${n} scenes are ready. Scenes not opened yet are left out.` : "One HTML file: slides, board, quiz and narration work offline."}>
-          <Button variant="outlined" startIcon={<DownloadRounded />} onClick={download} disabled={!readyCount} sx={{ alignSelf: { xs: "flex-start", sm: "auto" } }}>
+          <Button variant="text" size="small" startIcon={<DownloadRounded />} onClick={download} disabled={!readyCount} sx={{ alignSelf: { xs: "flex-start", sm: "auto" }, color: "text.secondary" }}>
             Download for offline
           </Button>
         </Tooltip>
@@ -303,7 +303,7 @@ function Classroom({ lesson, me }: { lesson: Lesson; me: Me | null }) {
           </Stack>
         </Stack>
 
-        <Box sx={{ display: "grid", gridTemplateColumns: { xs: "minmax(0,1fr)", md: "minmax(0,1fr) 168px" }, gap: { xs: 2, md: 3 }, alignItems: "start" }}>
+        <Box sx={{ display: "grid", gridTemplateColumns: { xs: "minmax(0,1fr)", md: "minmax(0,1fr) 124px" }, gap: { xs: 2, md: 3 }, alignItems: "start" }}>
           {/* board */}
           <Box sx={{ minWidth: 0, position: "relative" }}>
             {scene ? (
@@ -340,11 +340,11 @@ function Classroom({ lesson, me }: { lesson: Lesson; me: Me | null }) {
           </Box>
 
           {/* people */}
-          <Box sx={{ display: "flex", flexDirection: { xs: "row", md: "column" }, justifyContent: { xs: "space-around", md: "flex-start" }, alignItems: "center", gap: { xs: 0.5, md: 2.5 }, py: { xs: 1, md: 0 }, borderTop: { xs: "1px solid rgba(255,255,255,.08)", md: "none" }, borderLeft: { md: "1px solid rgba(255,255,255,.08)" }, pl: { md: 2.5 } }}>
-            <Person who="teacher" speaking={speaking === "teacher"} thinking={thinking} size={68} />
-            <Person who="arjun" speaking={speaking === "arjun"} size={50} />
-            <Person who="meera" speaking={speaking === "meera"} size={50} />
-            <Person who="student" hand={handOpen} speaking={false} size={50} />
+          <Box sx={{ display: "flex", flexDirection: { xs: "row", md: "column" }, justifyContent: { xs: "space-around", md: "flex-start" }, alignItems: "center", gap: { xs: 0.5, md: 2 }, py: { xs: 1, md: 0 }, borderTop: { xs: "1px solid rgba(255,255,255,.08)", md: "none" }, borderLeft: { md: "1px solid rgba(255,255,255,.08)" }, pl: { md: 2 } }}>
+            <Person who="teacher" speaking={speaking === "teacher"} thinking={thinking} size={52} showRole={false} />
+            <Person who="arjun" speaking={speaking === "arjun"} size={38} showRole={false} />
+            <Person who="meera" speaking={speaking === "meera"} size={38} showRole={false} />
+            <Person who="student" hand={handOpen} speaking={false} size={38} showRole={false} />
           </Box>
         </Box>
 

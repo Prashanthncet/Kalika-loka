@@ -32,7 +32,7 @@ const AVATAR_BG: Record<Speaker, string> = {
 const PORTRAIT: Partial<Record<Speaker, PortraitName>> = { teacher: "kavya", arjun: "arjun", meera: "meera", rohan: "rohan" };
 
 /** A person on stage: an illustrated portrait (or "You"), a pulsing ring while speaking, three dots while thinking. */
-export function Person({ who, speaking, thinking, hand, size = 64, compact }: { who: Speaker; speaking?: boolean; thinking?: boolean; hand?: boolean; size?: number; compact?: boolean }) {
+export function Person({ who, speaking, thinking, hand, size = 64, compact, showRole = true, adaptive }: { who: Speaker; speaking?: boolean; thinking?: boolean; hand?: boolean; size?: number; compact?: boolean; showRole?: boolean; adaptive?: boolean }) {
   const reduce = useReducedMotion();
   const c = CAST[who];
   return (
@@ -82,8 +82,8 @@ export function Person({ who, speaking, thinking, hand, size = 64, compact }: { 
       </Box>
       {!compact && (
         <Box sx={{ textAlign: "center", minWidth: 0 }}>
-          <Typography sx={{ fontSize: 13.5, fontWeight: 700, color: STAGE_TEXT, lineHeight: 1.2 }}>{c.name}</Typography>
-          <Typography sx={{ fontSize: 11.5, color: STAGE_MUTED, lineHeight: 1.2 }}>{c.role}</Typography>
+          <Typography sx={{ fontSize: 12.5, fontWeight: 700, color: adaptive ? "text.primary" : STAGE_TEXT, lineHeight: 1.2 }}>{c.name}</Typography>
+          {showRole && <Typography sx={{ fontSize: 11, color: adaptive ? "text.secondary" : STAGE_MUTED, lineHeight: 1.2 }}>{c.role}</Typography>}
         </Box>
       )}
     </Stack>

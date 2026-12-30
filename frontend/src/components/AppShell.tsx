@@ -197,12 +197,12 @@ export default function AppShell({ user, disabled, children }: { user: { name: s
         <Box sx={{ flex: 1, overflowY: "auto", px: 1.5, pb: 2 }}>
           <GroupedNav path={path} groups={visibleGroups} />
         </Box>
-        <Box sx={{ m: 1.5, p: 2, borderRadius: "16px", bgcolor: "espresso", color: "#f4eee4", position: "relative", overflow: "hidden", "@media (max-height: 980px)": { display: "none" } }}>
+        <Box sx={{ m: 1.5, p: 2, borderRadius: "16px", bgcolor: "primaryContainer.main", color: "primaryContainer.contrastText", ".dark &": { bgcolor: "espresso", color: "#f4eee4" }, position: "relative", overflow: "hidden", "@media (max-height: 980px)": { display: "none" } }}>
           <Box aria-hidden sx={{ position: "absolute", right: -30, top: -30, width: 110, height: 110, borderRadius: "50%", bgcolor: "rgba(226,147,88,.25)", filter: "blur(18px)" }} />
           <Typography className="serif" sx={{ fontSize: 20, lineHeight: 1.1, position: "relative" }}>
             Runs fully offline
           </Typography>
-          <Typography sx={{ fontSize: 12.5, color: "#cdbdaa", mt: 0.75, position: "relative" }}>
+          <Typography sx={{ fontSize: 12.5, opacity: 0.75, mt: 0.75, position: "relative" }}>
             Your tutor is a local model on this computer. Nothing you say leaves it.
           </Typography>
         </Box>
