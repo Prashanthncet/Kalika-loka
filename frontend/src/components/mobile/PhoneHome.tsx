@@ -234,7 +234,7 @@ export default function PhoneHome({ data, first, part, today, kn, extras }: { da
       <In i={2}>
         <Head title="Continue where you left off" />
         <Box sx={{ borderRadius: "24px", bgcolor: "surfaceContainer", overflow: "hidden" }}>
-          <Box sx={{ p: 2.5, bgcolor: "espresso", color: "#f4eee4", position: "relative", overflow: "hidden" }}>
+          <Box sx={{ p: 2.5, bgcolor: "primaryContainer.main", color: "primaryContainer.contrastText", ".dark &": { bgcolor: "espresso", color: "#f4eee4" }, position: "relative", overflow: "hidden" }}>
             <Box aria-hidden className="serif" sx={{ position: "absolute", right: 8, bottom: -38, fontSize: 130, lineHeight: 1, color: "rgba(226,147,88,.16)", userSelect: "none" }}>
               Aa
             </Box>
@@ -244,7 +244,7 @@ export default function PhoneHome({ data, first, part, today, kn, extras }: { da
                 <Typography component="h3" sx={{ fontSize: 24, lineHeight: "30px", fontWeight: 800, letterSpacing: "-0.03em", mt: 0.75, position: "relative" }}>
                   {data.recommendedLesson.title}
                 </Typography>
-                <Typography className="serif" sx={{ fontSize: 17, color: "#cdbdaa", mt: 0.5, position: "relative" }}>
+                <Typography className="serif" sx={{ fontSize: 17, color: "text.secondary", mt: 0.5, position: "relative" }}>
                   {label(data.recommendedLesson.level)} · {data.recommendedLesson.topic} · about {data.recommendedLesson.minutes} min
                 </Typography>
                 <Button component={Link} href={`/learn/${data.recommendedLesson.slug}`} variant="contained" endIcon={<ArrowForwardRounded />} sx={{ mt: 2, position: "relative" }}>

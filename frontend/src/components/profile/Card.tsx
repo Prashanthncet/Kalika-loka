@@ -1,12 +1,14 @@
 "use client";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
-import { PC, learnerNumber, shortDate, type LearnerProfile } from "./theme";
+import { learnerNumber, shortDate, type LearnerProfile } from "./theme";
+import { usePC } from "./usePC";
 
 export const CARD_RATIO = "1.85 / 1";
 
 /** The torn-off end of the ticket: a scalloped edge with the name of the app running up it. */
 export function Stub() {
+  const PC = usePC();
   return (
     <Box aria-hidden sx={{ position: "relative", width: "15%", flexShrink: 0, bgcolor: PC.stub, overflow: "hidden" }}>
       {/* scallops: card-coloured half circles eating into the stub */}
@@ -37,6 +39,7 @@ export function Stub() {
 
 /** Front of the learner card. Sizes follow the card's own width (container units). */
 export function CardFront({ user }: { user: LearnerProfile }) {
+  const PC = usePC();
   // shrink the name until its longest word fits beside the avatar
   const longest = Math.max(...user.name.split(/\s+/).map((w) => w.length), 1);
   const nameSize = `clamp(13px, ${Math.min(7.4, 72 / longest).toFixed(2)}cqw, 30px)`;

@@ -60,7 +60,7 @@ export default function CefrCard({ result, at, kannada, profileLevel, onApplyLev
     <Panel tone="espresso" pad={3.5}>
       <Box aria-hidden sx={{ position: "absolute", right: -60, top: -60, width: 220, height: 220, borderRadius: "50%", border: "1px solid rgba(226,147,88,.25)" }} />
       <Box aria-hidden sx={{ position: "absolute", right: -20, top: -20, width: 140, height: 140, borderRadius: "50%", border: "1px solid rgba(226,147,88,.18)" }} />
-      <Eyebrow color="#e29358">Your level · estimate</Eyebrow>
+      <Eyebrow>Your level · estimate</Eyebrow>
       <Stack direction="row" spacing={2.5} sx={{ alignItems: "flex-end", mt: 1, position: "relative" }}>
         <Typography
           component={motion.p}
@@ -68,7 +68,7 @@ export default function CefrCard({ result, at, kannada, profileLevel, onApplyLev
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
           className="serif"
-          sx={{ fontSize: { xs: 96, md: 120 }, lineHeight: 0.85, letterSpacing: "-0.03em", color: "#f4eee4 !important" }}
+          sx={{ fontSize: { xs: 96, md: 120 }, lineHeight: 0.85, letterSpacing: "-0.03em", color: "inherit" }}
         >
           {result.cefr}
         </Typography>
@@ -86,7 +86,7 @@ export default function CefrCard({ result, at, kannada, profileLevel, onApplyLev
         </Typography>
       )}
       <Box sx={{ mt: 3 }}>
-        <SkillBars result={result} dark />
+        <SkillBars result={result} />
       </Box>
       <Stack direction={{ xs: "column", sm: "row" }} spacing={1.25} sx={{ mt: 3, alignItems: { sm: "center" } }}>
         {differs ? (
@@ -96,7 +96,7 @@ export default function CefrCard({ result, at, kannada, profileLevel, onApplyLev
         ) : (
           <Tag tone="sage" sx={{ alignSelf: "flex-start" }}>Profile level matches</Tag>
         )}
-        <Button component={Link} href="/path/placement" sx={{ color: "#f4eee4", border: "1px solid rgba(244,238,228,.25)" }}>
+        <Button component={Link} href="/path/placement" sx={{ color: "inherit", border: "1px solid", borderColor: "divider" }}>
           Retake the test
         </Button>
       </Stack>

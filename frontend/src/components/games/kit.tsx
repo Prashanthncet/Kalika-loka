@@ -195,13 +195,13 @@ export function RoundEnd({ game, result, local, error, onAgain, onAi, aiBusy, ai
     <Box component={motion.div} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }} sx={{ maxWidth: 640, mx: "auto" }}>
       <Confetti fire={fire} />
       <XpToast xp={result?.xp ?? 0} show={toast && !!result} />
-      <Box sx={{ bgcolor: "espresso", color: "#f4eee4", borderRadius: "24px", p: { xs: 3, md: 4.5 }, position: "relative", overflow: "hidden" }}>
+      <Box sx={{ bgcolor: "primaryContainer.main", color: "primaryContainer.contrastText", ".dark &": { bgcolor: "espresso", color: "#f4eee4" }, borderRadius: "24px", p: { xs: 3, md: 4.5 }, position: "relative", overflow: "hidden" }}>
         <Box aria-hidden sx={{ position: "absolute", right: -60, top: -60, width: 220, height: 220, borderRadius: "50%", bgcolor: "primary.main", opacity: 0.18 }} />
-        <Typography variant="overline" sx={{ color: "#e29358" }}>
+        <Typography variant="overline" sx={{ color: "primary.main" }}>
           Round complete
         </Typography>
         <Typography sx={{ fontSize: { xs: 34, md: 44 }, fontWeight: 800, letterSpacing: "-0.04em", lineHeight: 1.05, mt: 1 }}>
-          {praise.split(" ").slice(0, -1).join(" ")} <span className="serif" style={{ fontWeight: 400, color: "#e29358" }}>{praise.split(" ").slice(-1)}</span>
+          {praise.split(" ").slice(0, -1).join(" ")} <span className="serif" style={{ fontWeight: 400, color: "var(--mui-palette-primary-main)" }}>{praise.split(" ").slice(-1)}</span>
         </Typography>
         <Stack direction="row" sx={{ mt: 3, gap: { xs: 3, md: 5 }, flexWrap: "wrap", position: "relative" }}>
           <Box>

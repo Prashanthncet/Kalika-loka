@@ -1,0 +1,570 @@
+/* Animated lamp login: a dark room, a desk lamp whose light colour cycles, and a glass sign-in card. */
+@property --hue {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 45;
+}
+
+.room {
+  --hue: 45;
+  --accent: hsl(var(--hue) 85% 62%);
+  --accent-soft: hsl(var(--hue) 85% 62% / 0.32);
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  align-items: center;
+  gap: clamp(8px, 3vw, 48px);
+  padding: clamp(16px, 4vw, 56px);
+  background: radial-gradient(120% 95% at 32% 6%, #1b2433 0%, #0e1119 55%, #070810 100%);
+  color: #eef2f8;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  animation: hueShift 18s linear infinite;
+}
+@keyframes hueShift {
+  to {
+    --hue: 405;
+  }
+}
+.room[data-on="false"] {
+  animation-play-state: paused;
+  background: radial-gradient(120% 95% at 32% 6%, #0d1017 0%, #08090e 60%, #050507 100%);
+}
+@media (max-width: 880px) {
+  .room {
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(220px, 1fr) auto;
+    align-content: center;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .room {
+    animation: none;
+  }
+}
+
+/* window, stars, fireflies */
+.window {
+  position: absolute;
+  top: 7%;
+  left: 3.5%;
+  width: clamp(80px, 9vw, 140px);
+  aspect-ratio: 3 / 4;
+  border: 2px solid rgba(255, 255, 255, 0.09);
+  border-radius: 8px;
+  background: linear-gradient(160deg, rgba(130, 160, 210, 0.12), rgba(130, 160, 210, 0.02));
+  box-shadow: inset 0 0 50px 8px rgba(120, 150, 210, 0.07);
+}
+.window::before,
+.window::after {
+  content: "";
+  position: absolute;
+  background: rgba(255, 255, 255, 0.08);
+}
+.window::before {
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  transform: translateX(-50%);
+}
+.window::after {
+  top: 50%;
+  left: 0;
+  right: 0;
+  height: 2px;
+  transform: translateY(-50%);
+}
+
+.stars {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.star {
+  position: absolute;
+  width: 2px;
+  height: 2px;
+  border-radius: 50%;
+  background: #dfe7ff;
+  animation: twinkle 3.2s ease-in-out infinite;
+}
+@keyframes twinkle {
+  0%,
+  100% {
+    opacity: 0.18;
+  }
+  50% {
+    opacity: 0.85;
+  }
+}
+
+.fly {
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 10px 2px var(--accent);
+  opacity: 0.7;
+  animation: float 8s ease-in-out infinite;
+  transition: opacity 0.6s ease;
+}
+.room[data-on="false"] .fly {
+  opacity: 0;
+}
+@keyframes float {
+  0%,
+  100% {
+    transform: translate(0, 0);
+  }
+  33% {
+    transform: translate(16px, -20px);
+  }
+  66% {
+    transform: translate(-12px, -8px);
+  }
+}
+
+/* lamp stage */
+.stage {
+  position: relative;
+  height: 100%;
+  min-height: clamp(320px, 56vh, 560px);
+  display: grid;
+  place-items: center;
+}
+.cone {
+  position: absolute;
+  top: calc(50% - 46px);
+  left: 50%;
+  width: 90%;
+  height: calc(50% + 46px);
+  transform: translateX(-50%);
+  clip-path: polygon(50% 0, 88% 100%, 12% 100%);
+  background: linear-gradient(to bottom, hsl(var(--hue) 92% 62% / 0.62), hsl(var(--hue) 90% 60% / 0.14) 50%, transparent 100%);
+  filter: blur(7px);
+  mix-blend-mode: screen;
+  transition: opacity 0.5s ease;
+  pointer-events: none;
+  animation: coneBreathe 5s ease-in-out infinite;
+}
+@keyframes coneBreathe {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.8;
+  }
+}
+.room[data-on="false"] .cone {
+  opacity: 0;
+  animation: none;
+}
+
+.lampBtn {
+  position: relative;
+  z-index: 2;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+.lampBtn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 10px;
+  border-radius: 20px;
+}
+.lampBtn {
+  animation: lampIn 0.75s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes lampIn {
+  from {
+    opacity: 0;
+    transform: translateY(-26px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.lamp {
+  width: clamp(150px, 19vw, 230px);
+  height: auto;
+  filter: drop-shadow(0 22px 34px rgba(0, 0, 0, 0.6));
+}
+.bulb {
+  fill: hsl(var(--hue) 95% 72%);
+  transition: fill 0.4s;
+  animation: glowPulse 3.6s ease-in-out infinite;
+}
+@keyframes glowPulse {
+  0%,
+  100% {
+    filter: drop-shadow(0 0 5px hsl(var(--hue) 95% 65%));
+  }
+  50% {
+    filter: drop-shadow(0 0 15px hsl(var(--hue) 96% 72%));
+  }
+}
+.room[data-on="false"] .bulb {
+  fill: #37373d;
+  animation: none;
+  filter: none;
+}
+.cord {
+  transform-box: fill-box;
+  transform-origin: 50% 0%;
+  will-change: transform;
+}
+.bead {
+  fill: #e4b24e;
+}
+/* played once each time the cord is pulled: a smooth drop that settles with a damped bounce */
+.cordPull {
+  animation: pullDown 0.62s cubic-bezier(0.33, 1, 0.68, 1);
+}
+@keyframes pullDown {
+  0% {
+    transform: translateY(0);
+  }
+  26% {
+    transform: translateY(18px);
+  }
+  52% {
+    transform: translateY(-5px);
+  }
+  74% {
+    transform: translateY(2px);
+  }
+  100% {
+    transform: translateY(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cord,
+  .bulb,
+  .cone,
+  .lampBtn {
+    animation: none;
+  }
+}
+.hint {
+  position: absolute;
+  bottom: 8px;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  color: #6f7a8c;
+}
+
+/* glass card */
+.card {
+  position: relative;
+  z-index: 4;
+  width: 100%;
+  max-width: 404px;
+  justify-self: center;
+  padding: clamp(22px, 3vw, 34px);
+  background: linear-gradient(160deg, rgba(23, 28, 40, 0.86), rgba(13, 16, 24, 0.92));
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 24px;
+  backdrop-filter: blur(16px);
+  box-shadow: 0 30px 80px -30px rgba(0, 0, 0, 0.85), inset 0 0 0 1px rgba(255, 255, 255, 0.03), 0 0 46px -12px var(--accent-soft);
+  animation: cardIn 0.6s cubic-bezier(0.22, 1, 0.36, 1) both, cardGlow 6s ease-in-out 0.6s infinite;
+}
+@keyframes cardIn {
+  from {
+    opacity: 0;
+    transform: translateY(26px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes cardGlow {
+  0%,
+  100% {
+    box-shadow: 0 30px 80px -30px rgba(0, 0, 0, 0.85), inset 0 0 0 1px rgba(255, 255, 255, 0.03), 0 0 40px -14px var(--accent-soft);
+  }
+  50% {
+    box-shadow: 0 30px 80px -30px rgba(0, 0, 0, 0.85), inset 0 0 0 1px rgba(255, 255, 255, 0.03), 0 0 70px -8px var(--accent-soft);
+  }
+}
+.rise {
+  opacity: 0;
+  animation: rise 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .card,
+  .rise {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+}
+.mark {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+.markBadge {
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  display: grid;
+  place-items: center;
+  background: var(--accent);
+  color: #0b0b0c;
+  font-weight: 800;
+  font-family: "Instrument Serif", Georgia, serif;
+  font-size: 22px;
+  box-shadow: 0 0 22px -4px var(--accent);
+}
+.brand {
+  font-size: 12px;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--accent);
+  font-weight: 700;
+}
+.brandSub {
+  font-size: 12px;
+  color: #8b97a9;
+}
+.title {
+  font-size: clamp(26px, 3vw, 33px);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  margin: 0 0 4px;
+}
+.sub {
+  color: #9aa6b8;
+  font-size: 14px;
+  margin: 0 0 22px;
+}
+.field {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 52px;
+  padding: 0 14px;
+  margin-bottom: 12px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 14px;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.field:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+.field svg {
+  width: 19px;
+  height: 19px;
+  color: #8b97a9;
+  flex-shrink: 0;
+}
+.field input {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: 0;
+  outline: 0;
+  color: #eef2f8;
+  font-size: 15px;
+}
+.field input::placeholder {
+  color: #6f7a8c;
+}
+.eye {
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  color: #8b97a9;
+  display: grid;
+  place-items: center;
+  padding: 4px;
+}
+.eye:hover {
+  color: #cfd7e4;
+}
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 6px 0 18px;
+  font-size: 13.5px;
+  color: #9aa6b8;
+}
+.check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  user-select: none;
+}
+.check input {
+  accent-color: var(--accent);
+  width: 16px;
+  height: 16px;
+}
+.submit {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  height: 52px;
+  border: 0;
+  border-radius: 15px;
+  cursor: pointer;
+  font-size: 15.5px;
+  font-weight: 750;
+  color: #0b0b0c;
+  background: linear-gradient(180deg, hsl(var(--hue) 92% 67%), hsl(var(--hue) 85% 56%));
+  box-shadow: 0 14px 34px -10px var(--accent), inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+  transition: transform 0.15s, box-shadow 0.3s, filter 0.2s;
+}
+.submit::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -70%;
+  width: 45%;
+  height: 100%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.4), transparent);
+  transform: skewX(-18deg);
+  animation: shimmer 4.5s ease-in-out infinite;
+}
+@keyframes shimmer {
+  0% {
+    left: -70%;
+  }
+  45%,
+  100% {
+    left: 150%;
+  }
+}
+.submit:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.05);
+}
+.submit:disabled {
+  opacity: 0.7;
+  cursor: default;
+  transform: none;
+}
+.error {
+  background: rgba(220, 60, 60, 0.14);
+  border: 1px solid rgba(220, 60, 60, 0.42);
+  color: #ffb4ab;
+  padding: 10px 12px;
+  border-radius: 11px;
+  font-size: 13.5px;
+  margin-bottom: 16px;
+}
+.foot {
+  margin-top: 16px;
+  text-align: center;
+  font-size: 12.5px;
+  color: #6f7a8c;
+}
+
+/* theme toggle */
+.toggle {
+  position: absolute;
+  top: clamp(14px, 2.5vw, 28px);
+  right: clamp(14px, 2.5vw, 28px);
+  z-index: 6;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.05);
+  color: #cfd7e4;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s, border-color 0.2s, transform 0.2s;
+}
+.toggle:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+  transform: rotate(18deg);
+}
+
+/* ---------- light (day) mode ---------- */
+.room[data-mode="light"] {
+  background: radial-gradient(120% 95% at 32% 6%, #fdf9f2 0%, #f1e8da 55%, #e7dcc9 100%);
+  color: #1b1511;
+}
+.room[data-mode="light"] .toggle {
+  border-color: rgba(27, 21, 17, 0.14);
+  background: rgba(27, 21, 17, 0.04);
+  color: #6b5d50;
+}
+.room[data-mode="light"] .toggle:hover {
+  background: rgba(27, 21, 17, 0.08);
+  color: #1b1511;
+}
+.room[data-mode="light"] .star {
+  display: none;
+}
+.room[data-mode="light"] .window {
+  border-color: rgba(27, 21, 17, 0.12);
+  background: linear-gradient(160deg, rgba(255, 232, 170, 0.6), rgba(255, 215, 140, 0.16));
+  box-shadow: inset 0 0 50px 8px rgba(255, 216, 150, 0.35);
+}
+.room[data-mode="light"] .window::before,
+.room[data-mode="light"] .window::after {
+  background: rgba(27, 21, 17, 0.1);
+}
+.room[data-mode="light"] .card {
+  background: linear-gradient(160deg, rgba(255, 253, 249, 0.93), rgba(247, 241, 232, 0.96));
+  border-color: rgba(27, 21, 17, 0.1);
+  box-shadow: 0 30px 70px -28px rgba(80, 55, 30, 0.35), inset 0 0 0 1px rgba(255, 255, 255, 0.5), 0 0 46px -12px var(--accent-soft);
+}
+.room[data-mode="light"] .title {
+  color: #1b1511;
+}
+.room[data-mode="light"] .sub,
+.room[data-mode="light"] .brandSub,
+.room[data-mode="light"] .foot,
+.room[data-mode="light"] .row,
+.room[data-mode="light"] .hint {
+  color: #6b5d50;
+}
+.room[data-mode="light"] .field {
+  background: rgba(27, 21, 17, 0.035);
+  border-color: rgba(27, 21, 17, 0.13);
+}
+.room[data-mode="light"] .field input {
+  color: #1b1511;
+}
+.room[data-mode="light"] .field input::placeholder {
+  color: #a99c8c;
+}
+.room[data-mode="light"] .field svg,
+.room[data-mode="light"] .eye {
+  color: #8a7d6e;
+}
+.room[data-mode="light"] .lamp {
+  filter: drop-shadow(0 22px 30px rgba(80, 55, 30, 0.3));
+}

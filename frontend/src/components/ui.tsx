@@ -112,7 +112,8 @@ export function Panel({ children, tone = "paper", sx, pad = 3 }: { children: Rea
   const tones: Record<string, SxProps<Theme>> = {
     paper: {},
     sand: { bgcolor: "surfaceContainer" },
-    espresso: { bgcolor: "espresso", color: "#f4eee4", borderColor: "transparent", "& .MuiTypography-root": { color: "inherit" } },
+    // Feature panel: warm light surface in light mode, the original dark espresso in dark mode.
+    espresso: { bgcolor: "primaryContainer.main", color: "primaryContainer.contrastText", borderColor: "transparent", "& .MuiTypography-root": { color: "inherit" }, ".dark &": { bgcolor: "espresso", color: "#f4eee4" } },
     accent: { bgcolor: "primaryContainer.main", color: "primaryContainer.contrastText", borderColor: "transparent" },
   };
   return <Card sx={{ p: { xs: Math.max(2, pad - 0.5), sm: pad }, position: "relative", overflow: "hidden", ...(tones[tone] as object), ...((sx as object) ?? {}) }}>{children}</Card>;
@@ -152,7 +153,9 @@ export function Tag({ children, tone = "line", sx }: { children: React.ReactNode
 
 /** A link card for features: icon, title, one line, arrow. */
 export function FeatureTile({ href, icon, title, text, tone = "paper", index = 0 }: { href: string; icon?: React.ReactNode; title: string; text?: string; tone?: "paper" | "espresso" | "accent"; index?: number }) {
-  const dark = tone === "espresso";
+  // "espresso" and "accent" are both warm feature tiles (light in light mode); espresso also goes dark in dark mode.
+  const feature = tone === "espresso" || tone === "accent";
+  const darkOverride = tone === "espresso" ? { ".dark &": { bgcolor: "espresso", color: "#f4eee4" } } : {};
   return (
     <Box
       component={motion.div}
@@ -171,20 +174,19 @@ export function FeatureTile({ href, icon, title, text, tone = "paper", index = 0
           height: "100%",
           p: 2.5,
           textDecoration: "none",
-          color: dark ? "#f4eee4" : "text.primary",
-          bgcolor: dark ? "espresso" : tone === "accent" ? "primaryContainer.main" : undefined,
-          borderColor: dark || tone === "accent" ? "transparent" : undefined,
+          color: feature ? "primaryContainer.contrastText" : "text.primary",
+          bgcolor: feature ? "primaryContainer.main" : undefined,
+          borderColor: feature ? "transparent" : undefined,
+          ...darkOverride,
           "&:hover": { boxShadow: "0 30px 60px -36px rgba(60,35,15,.55)", "& .tile-arrow": { transform: "translate(3px,-3px)", color: "primary.main" } },
         }}
       >
         <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
-          <Box sx={{ width: 42, height: 42, borderRadius: "13px", display: "grid", placeItems: "center", bgcolor: dark ? "rgba(255,255,255,.08)" : "surfaceContainer", color: dark ? "#e29358" : "primary.main" }}>{icon}</Box>
-          <ArrowOutwardRounded className="tile-arrow" sx={{ fontSize: 20, color: dark ? "#cdbdaa" : "text.disabled", transition: "transform 200ms, color 200ms" }} />
+          <Box sx={{ width: 42, height: 42, borderRadius: "13px", display: "grid", placeItems: "center", bgcolor: feature ? "rgba(0,0,0,.06)" : "surfaceContainer", color: "primary.main", ...(tone === "espresso" ? { ".dark &": { bgcolor: "rgba(255,255,255,.08)", color: "#e29358" } } : {}) }}>{icon}</Box>
+          <ArrowOutwardRounded className="tile-arrow" sx={{ fontSize: 20, color: feature ? "inherit" : "text.disabled", opacity: feature ? 0.6 : 1, transition: "transform 200ms, color 200ms" }} />
         </Box>
         <Typography sx={{ mt: 2, fontWeight: 750, fontSize: 17, letterSpacing: "-0.02em" }}>{title}</Typography>
-        {text && (
-          <Typography sx={{ mt: 0.5, fontSize: 14, color: dark ? "#cdbdaa" : "text.secondary", lineHeight: 1.5 }}>{text}</Typography>
-        )}
+        {text && <Typography sx={{ mt: 0.5, fontSize: 14, color: feature ? "inherit" : "text.secondary", opacity: feature ? 0.75 : 1, lineHeight: 1.5 }}>{text}</Typography>}
       </Card>
     </Box>
   );

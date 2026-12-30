@@ -14,14 +14,12 @@ import { SectionArt } from "@/components/art/SectionArt";
 import Backdrop from "./Backdrop";
 import { CARD_RATIO, CardFront } from "./Card";
 import RecapDialog from "./RecapDialog";
-import { PC, type LearnerProfile } from "./theme";
+import { type LearnerProfile } from "./theme";
+import { usePC } from "./usePC";
 
-const ring = { "&.Mui-focusVisible": { outline: `3px solid ${PC.accent}`, outlineOffset: 2 } };
-const tile = { ...ring, bgcolor: PC.tile, color: PC.cream, borderRadius: "22px", textAlign: "left", transition: "background-color 180ms, transform 180ms", "&:hover": { bgcolor: "#2a1b12" }, "&:active": { transform: "scale(0.98)" } };
-
-function Tile({ href, icon, label }: { href: string; icon: React.ReactNode; label: string }) {
+function Tile({ href, icon, label, sx }: { href: string; icon: React.ReactNode; label: string; sx: object }) {
   return (
-    <ButtonBase component={Link} href={href} sx={{ ...tile, minHeight: 132, p: 2.25, flexDirection: "column", alignItems: "flex-start", justifyContent: "space-between" }}>
+    <ButtonBase component={Link} href={href} sx={{ ...sx, minHeight: 132, p: 2.25, flexDirection: "column", alignItems: "flex-start", justifyContent: "space-between" }}>
       {icon}
       <Typography sx={{ fontWeight: 650, fontSize: 17 }}>{label}</Typography>
     </ButtonBase>
@@ -29,8 +27,11 @@ function Tile({ href, icon, label }: { href: string; icon: React.ReactNode; labe
 }
 
 export default function ProfileStage({ user }: { user: LearnerProfile }) {
+  const PC = usePC();
   const [recap, setRecap] = useState(false);
   const close = useCallback(() => setRecap(false), []);
+  const ring = { "&.Mui-focusVisible": { outline: `3px solid ${PC.accent}`, outlineOffset: 2 } };
+  const tile = { ...ring, bgcolor: PC.tile, color: PC.cream, borderRadius: "22px", textAlign: "left", transition: "background-color 180ms, transform 180ms", "&:hover": { bgcolor: PC.stub }, "&:active": { transform: "scale(0.98)" } };
 
   return (
     <Box
@@ -88,8 +89,8 @@ export default function ProfileStage({ user }: { user: LearnerProfile }) {
           What do you want to do?
         </Typography>
         <Box sx={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 1.25 }}>
-          <Tile href="/profile/settings" label="Open settings" icon={<SettingsOutlined aria-hidden />} />
-          <Tile href="/progress" label="Learning stats" icon={<TrendingUpRounded aria-hidden />} />
+          <Tile href="/profile/settings" label="Open settings" icon={<SettingsOutlined aria-hidden />} sx={tile} />
+          <Tile href="/progress" label="Learning stats" icon={<TrendingUpRounded aria-hidden />} sx={tile} />
         </Box>
         <ButtonBase component={Link} href="/mission" sx={{ ...tile, minHeight: 112, px: 2, justifyContent: "flex-start", gap: 2 }}>
           <Box aria-hidden sx={{ width: 112, flexShrink: 0 }}>

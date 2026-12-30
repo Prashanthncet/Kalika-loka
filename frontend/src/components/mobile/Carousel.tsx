@@ -11,7 +11,7 @@ export type Slide = { key: string; href: string; title: string; text?: string; m
 
 /** Card tones cycle so neighbours never match. */
 const TONES = [
-  { bg: "espresso", fg: "#f4eee4", sub: "#cdbdaa", chip: "rgba(244,238,228,.12)" },
+  { bg: "ink", fg: "background.default", sub: "background.default", chip: "rgba(255,255,255,.18)" },
   { bg: "primaryContainer.main", fg: "primaryContainer.contrastText", sub: "primaryContainer.contrastText", chip: "rgba(255,255,255,.4)" },
   { bg: "tertiaryContainer.main", fg: "tertiaryContainer.contrastText", sub: "tertiaryContainer.contrastText", chip: "rgba(255,255,255,.4)" },
   { bg: "secondaryContainer.main", fg: "secondaryContainer.contrastText", sub: "text.secondary", chip: "rgba(255,255,255,.45)" },
